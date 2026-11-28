@@ -20,44 +20,8 @@
           {{ band.name }}
         </h1>
 
-        <dl
-          class="mt-8 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-5 font-mono text-[10px] uppercase tracking-[0.16em]"
-        >
-          @if (band.country) {
-            <div>
-              <dt class="text-muted">País</dt>
-              <dd class="mt-1 text-bone">{{ band.country }}</dd>
-            </div>
-          }
-          @if (band.formedYear) {
-            <div>
-              <dt class="text-muted">Formación</dt>
-              <dd class="mt-1 text-bone">{{ band.formedYear }}</dd>
-            </div>
-          }
-          @if (band.genre) {
-            <div>
-              <dt class="text-muted">Género</dt>
-              <dd class="mt-1 text-bone">{{ band.genre }}</dd>
-            </div>
-          }
-          <div>
-            <dt class="text-muted">Noticias</dt>
-            <dd class="mt-1 text-bone">{{ band.articles.length }}</dd>
-          </div>
-        </dl>
-
-        @if (band.website || band.bandcampUrl || band.spotifyUrl) {
+        @if (band.bandcampUrl || band.spotifyUrl) {
           <div class="mt-6 flex flex-wrap gap-2">
-            @if (band.website) {
-              <a
-                [attr.href]="band.website"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-ghost !px-4 !py-2 !text-xs"
-                >Web oficial</a
-              >
-            }
             @if (band.bandcampUrl) {
               <a
                 [attr.href]="band.bandcampUrl"
@@ -93,12 +57,43 @@
         >
       </div>
 
-      @if (band.articles.length) {
+      @if (page().content.length) {
         <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          @for (article of band.articles; track article.id) {
+          @for (article of page().content; track article.id) {
             <app-article-card [article]="article" />
           }
         </div>
+
+        @if (totalPages() > 1) {
+          <nav
+            aria-label="Paginación"
+            class="mt-12 flex items-center justify-between border-t border-line pt-6"
+          >
+            <button
+              type="button"
+              class="btn-ghost !px-4 !py-2 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+              [disabled]="page().first"
+              (click)="goToPage(page().page - 1)"
+            >
+              ← Anterior
+            </button>
+
+            <span
+              class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+            >
+              {{ pageNumber() }} / {{ totalPages() }}
+            </span>
+
+            <button
+              type="button"
+              class="btn-ghost !px-4 !py-2 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+              [disabled]="page().last"
+              (click)="goToPage(page().page + 1)"
+            >
+              Siguiente →
+            </button>
+          </nav>
+        }
       } @else {
         <div class="mt-8 rounded-xl border border-line bg-surface p-8">
           <p class="font-display text-lg uppercase tracking-wide">

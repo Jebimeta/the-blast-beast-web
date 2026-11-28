@@ -54,6 +54,7 @@ export const routes: Routes = [
     path: 'bandas/:slug',
     title: 'Banda — The Blast Beast',
     resolve: { band: bandResolver, ticker: latestTickerResolver },
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
     loadComponent: () => import('./features/bands/band-page').then((m) => m.BandPage),
   },
   {

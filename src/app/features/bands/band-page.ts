@@ -7,7 +7,7 @@ import {
   input,
   RESPONSE_INIT,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { ArticleSummary } from '../../core/api/article.models';
 import { SeoService } from '../../core/seo/seo.service';
 import { LatestTicker } from '../../layout/latest-ticker/latest-ticker';
@@ -26,10 +26,16 @@ export class BandPage {
 
   private readonly seo = inject(SeoService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
 
   protected readonly detail = computed(() => this.band().band);
   protected readonly status = computed(() => this.band().status);
+  protected readonly page = computed(() => this.band().page);
+  protected readonly pageNumber = computed(() => this.page().page + 1);
+  protected readonly totalPages = computed(() =>
+    Math.max(this.page().totalPages, 1),
+  );
 
   constructor() {
     effect(() => {
@@ -47,15 +53,27 @@ export class BandPage {
         return;
       }
 
+      const page = this.page().page;
+      const path =
+        page > 0 ? `/bandas/${band.slug}?page=${page}` : `/bandas/${band.slug}`;
+
       this.seo.apply({
         title: `${band.name} — The Blast Beast`,
         description: `Noticias, conciertos y lanzamientos de ${band.name} en The Blast Beast.`,
-        path: `/bandas/${band.slug}`,
+        path,
       });
       this.seo.applyBreadcrumbJsonLd([
         { name: 'Inicio', path: '/' },
         { name: band.name, path: `/bandas/${band.slug}` },
       ]);
+    });
+  }
+
+  protected goToPage(page: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page },
+      queryParamsHandling: 'merge',
     });
   }
 }

@@ -25,7 +25,7 @@ Frontend del portal de noticias de heavy metal **The Blast Beast**.
 | `/articulos` | Archivo completo con orden fijo y 9 noticias por página |
 | `/categorias/:slug` | Sección con filtro por categoría; `/categorias/noticias` filtra por la etiqueta `noticias` |
 | `/articulos/:slug` | Detalle de la noticia |
-| `/bandas/:slug` | Banda y sus noticias |
+| `/bandas/:slug` | Banda y sus noticias, con 9 noticias por página |
 | `/buscar?q=` | Búsqueda full-text |
 | `/sobre` | Sobre el medio (prerenderizada) |
 | `/contacto` | Contacto de la redacción (prerenderizada) |
