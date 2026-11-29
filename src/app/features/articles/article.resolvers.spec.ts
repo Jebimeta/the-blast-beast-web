@@ -52,7 +52,7 @@ describe('articleListResolver', () => {
 
   afterEach(() => http.verify());
 
-  it('filtra Noticias por la etiqueta homónima, no por categoría', async () => {
+  it('filtra Noticias por su categoría como el resto de secciones', async () => {
     const result = firstValueFrom(
       TestBed.runInInjectionContext(() =>
         articleListResolver(route('noticias'), {} as RouterStateSnapshot),
@@ -62,8 +62,8 @@ describe('articleListResolver', () => {
     const articles = http.expectOne(
       (request) => request.url === `${API}/api/v1/articles`,
     );
-    expect(articles.request.params.get('tag')).toBe('noticias');
-    expect(articles.request.params.has('category')).toBe(false);
+    expect(articles.request.params.get('category')).toBe('noticias');
+    expect(articles.request.params.has('tag')).toBe(false);
     expect(articles.request.params.get('page')).toBe('0');
     expect(articles.request.params.get('size')).toBe('9');
     articles.flush(emptyPage);

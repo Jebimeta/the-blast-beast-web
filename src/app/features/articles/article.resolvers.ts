@@ -12,12 +12,6 @@ import { emptyArticlePage } from '../home/home.resolver';
 
 const PAGE_SIZE = 9;
 
-/**
- * «Noticias» es la sección de actualidad: solo muestra artículos marcados con
- * la etiqueta `noticias`. El resto de secciones filtra por su categoría.
- */
-export const NEWS_CATEGORY_SLUG = 'noticias';
-
 export interface ArticleListData {
   page: ArticlePage;
   categories: CategoryResponse[];
@@ -65,14 +59,12 @@ export const articleListResolver: ResolveFn<ArticleListData> = (
 ) => {
   const api = inject(ArticleApiService);
   const categorySlug = route.paramMap.get('slug') ?? undefined;
-  const isNews = categorySlug === NEWS_CATEGORY_SLUG;
   const page = parsePage(route.queryParamMap.get('page'));
 
   return forkJoin({
     page: api
       .listArticles({
-        category: isNews ? undefined : categorySlug,
-        tag: isNews ? NEWS_CATEGORY_SLUG : undefined,
+        category: categorySlug,
         page,
         size: PAGE_SIZE,
         sort: 'latest',

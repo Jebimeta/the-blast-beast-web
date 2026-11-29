@@ -23,7 +23,7 @@ Frontend del portal de noticias de heavy metal **The Blast Beast**.
 |---|---|
 | `/` | Portada: destacados, secciones y últimas noticias |
 | `/articulos` | Archivo completo con orden fijo y 9 noticias por página |
-| `/categorias/:slug` | Sección con filtro por categoría; `/categorias/noticias` filtra por la etiqueta `noticias` |
+| `/categorias/:slug` | Sección con filtro por categoría |
 | `/articulos/:slug` | Detalle de la noticia |
 | `/bandas/:slug` | Banda y sus noticias, con 9 noticias por página |
 | `/buscar?q=` | Búsqueda full-text |
@@ -145,7 +145,7 @@ npm run lighthouse
 artículo más reciente, shell de la aplicación, pie con enlaces sociales, cinta de última
 hora, botón de volver arriba, progreso de lectura, utilidades y página del radar
 (conservadas para su futura publicación), 404 con buscador y noticia aleatoria, resolver del
-listado (filtro por etiqueta en Noticias y por categoría en el resto), `SeoService`
+listado (filtro por categoría en todas las secciones), `SeoService`
 (canonical, `noindex`, JSON-LD de artículo, evento e `ItemList`, migas y enlace de feed),
 interceptor de autenticación (Bearer solo en endpoints privados) y formulario de cambio de
 contraseña.
@@ -155,7 +155,7 @@ contraseña.
 
 | Spec | Tests | Contenido |
 |---|---|---|
-| `e2e/public.spec.ts` | 13 | Portada, cinta en portada y secciones, volver arriba, detalle, archivo, Noticias por etiqueta, radar oculto (404), búsqueda, agenda, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed |
+| `e2e/public.spec.ts` | 13 | Portada, cinta en portada y secciones, volver arriba, detalle, archivo, sección Noticias por categoría, radar oculto (404), búsqueda, agenda, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed |
 | `e2e/admin.spec.ts` | 5 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar, filtros y contactos de prensa |
 | `e2e/a11y.spec.ts` | 14 | axe WCAG 2.1 AA: un test por página pública (incluidas Noticias y agenda) y panel autenticado |
 

@@ -115,8 +115,7 @@ test.describe('Portal público', () => {
     ).toBeVisible();
     expect(await page.locator('article').count()).toBeGreaterThanOrEqual(3);
 
-    // «Noticias» solo muestra los artículos marcados con la etiqueta homónima.
-    // Nightwish la lleva; Iron Maiden está en la categoría pero no en la sección.
+    // «Noticias» filtra por su categoría, igual que el resto de secciones.
     await page.goto('/categorias/noticias');
     await expect(
       page.getByRole('heading', { name: 'Noticias', exact: true }),
@@ -128,6 +127,11 @@ test.describe('Portal público', () => {
     await expect(
       noticiasCards.filter({
         hasText: 'Iron Maiden prepara un documental sobre sus primeros años',
+      }),
+    ).toHaveCount(1);
+    await expect(
+      noticiasCards.filter({
+        hasText: 'Metallica anuncia una gira europea de estadios en 2027',
       }),
     ).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -265,6 +269,9 @@ test.describe('Portal público', () => {
     expect(newsFeed.status()).toBe(200);
     const newsXml = await newsFeed.text();
     expect(newsXml).toContain('Nightwish anuncia un parón indefinido');
+    expect(newsXml).toContain(
+      'Iron Maiden prepara un documental sobre sus primeros años',
+    );
     expect(newsXml).not.toContain('Metallica anuncia una gira europea');
   });
 });
