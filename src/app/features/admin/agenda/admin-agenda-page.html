@@ -1,0 +1,261 @@
+<section>
+  <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+    <div>
+      <p class="eyebrow">Redacción</p>
+      <h1 class="mt-2 font-display text-3xl uppercase leading-none sm:text-4xl">
+        Agenda
+      </h1>
+      <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+        {{ totalElements() }} conciertos · solo metal y hard rock
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <a
+        href="/agenda"
+        target="_blank"
+        rel="noopener"
+        class="btn-ghost !px-4 !py-2.5 !text-xs"
+      >
+        Ver agenda ↗
+      </a>
+      <button
+        type="button"
+        class="btn-primary !px-4 !py-2.5 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+        [disabled]="syncRunning()"
+        (click)="sync()"
+      >
+        {{ syncRunning() ? 'Sincronizando…' : 'Sincronizar Ticketmaster' }}
+      </button>
+    </div>
+  </div>
+
+  @if (syncResult(); as result) {
+    <div class="mt-5 rounded-md border border-line bg-surface px-4 py-3">
+      <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+        Último resultado · {{ result.status }}
+      </p>
+      <p class="mt-1 text-sm text-bone">
+        {{ result.fetched }} leídos · {{ result.created }} nuevos ·
+        {{ result.updated }} actualizados · {{ result.archived }} archivados
+      </p>
+      @if (result.message) {
+        <p class="mt-1 text-xs text-muted">{{ result.message }}</p>
+      }
+    </div>
+  }
+
+  @if (error()) {
+    <p class="mt-5 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft">
+      {{ error() }}
+    </p>
+  }
+  @if (notice()) {
+    <p class="mt-5 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+      {{ notice() }}
+    </p>
+  }
+
+  <section class="mt-8 rounded-xl border border-line bg-surface p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-display text-lg uppercase tracking-wide">
+          Últimas sincronizaciones
+        </h2>
+        <p class="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          Cada 6 horas y a demanda
+        </p>
+      </div>
+      <button
+        type="button"
+        class="inline-flex min-h-10 items-center justify-center rounded-md border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:border-muted hover:text-bone disabled:opacity-40"
+        [disabled]="syncRunsLoading()"
+        (click)="loadSyncRuns()"
+      >
+        Actualizar historial
+      </button>
+    </div>
+
+    @if (syncRunsLoading()) {
+      <p class="mt-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+        Cargando historial…
+      </p>
+    } @else if (syncRuns().length === 0) {
+      <p class="mt-4 text-sm text-muted">
+        Todavía no hay sincronizaciones registradas.
+      </p>
+    } @else {
+      <ul class="mt-4 divide-y divide-line border-t border-line">
+        @for (run of syncRuns(); track run.id) {
+          <li class="py-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em]"
+                [class]="syncStatusClass(run.status)"
+              >
+                {{ syncStatusLabel(run.status) }}
+              </span>
+              <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                {{ date(run.startedAt) }} · {{ time(run.startedAt) }}
+              </span>
+            </div>
+            <p class="mt-1 text-xs text-muted">{{ syncSummary(run) }}</p>
+            @if (run.errorMessage) {
+              <p class="mt-1 text-xs text-blood-soft">{{ run.errorMessage }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <label class="sr-only" for="agenda-search">Buscar conciertos</label>
+    <input
+      id="agenda-search"
+      type="search"
+      [formControl]="search"
+      placeholder="Buscar por título, sala o ciudad…"
+      class="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm text-bone outline-none transition placeholder:text-muted/70 focus:border-blood sm:max-w-xs"
+    />
+
+    <label class="sr-only" for="agenda-hidden">Visibilidad</label>
+    <select
+      id="agenda-hidden"
+      [value]="hidden()"
+      (change)="changeHidden($event)"
+      class="rounded-md border border-line bg-ink px-4 py-2.5 font-mono text-xs text-bone outline-none transition focus:border-blood"
+    >
+      <option value="">Todos</option>
+      <option value="false">Visibles</option>
+      <option value="true">Ocultos</option>
+    </select>
+
+    <label class="inline-flex min-h-10 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+      <input
+        type="checkbox"
+        class="h-4 w-4 accent-blood"
+        [checked]="featured()"
+        (change)="changeFeatured($event)"
+      />
+      Solo destacados
+    </label>
+
+    <label class="inline-flex min-h-10 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+      <input
+        type="checkbox"
+        class="h-4 w-4 accent-blood"
+        [checked]="includePast()"
+        (change)="changeIncludePast($event)"
+      />
+      Incluir pasados
+    </label>
+  </div>
+
+  @if (loading()) {
+    <p class="mt-10 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+      Cargando conciertos…
+    </p>
+  } @else if (concerts().length === 0) {
+    <div class="mt-8 rounded-xl border border-line bg-surface p-8">
+      <p class="font-display text-lg uppercase tracking-wide">No hay conciertos</p>
+      <p class="mt-2 text-sm text-muted">
+        Cambia los filtros o lanza una sincronización con Ticketmaster.
+      </p>
+    </div>
+  } @else {
+    <ul class="mt-6 divide-y divide-line border-y border-line">
+      @for (concert of concerts(); track concert.id) {
+        <li class="py-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                  {{ date(concert.startAt) }} ·
+                  {{ concert.timeTba ? 'Hora por confirmar' : time(concert.startAt) }}
+                </span>
+                <span
+                  class="rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em]"
+                  [class]="statusClass(concert.status)"
+                >
+                  {{ statusLabel(concert.status) }}
+                </span>
+                @if (concert.hidden) {
+                  <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
+                    Oculto
+                  </span>
+                }
+                @if (concert.featured) {
+                  <span class="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-amber-300">
+                    Destacado
+                  </span>
+                }
+              </div>
+
+              <p class="mt-1 line-clamp-2 font-display text-lg uppercase leading-tight">
+                {{ concert.title }}
+              </p>
+              <p class="mt-1 text-xs text-muted">
+                {{ concert.venue.name }} · {{ concert.venue.city }} ·
+                {{ concert.genreLabel }}
+              </p>
+              @if (concert.artists.length) {
+                <p class="mt-1 line-clamp-1 text-xs text-muted">
+                  {{ artistsLabel(concert) }}
+                </p>
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                class="inline-flex min-h-10 items-center justify-center rounded-md border border-amber-500/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-amber-300 transition hover:bg-amber-500/10 disabled:opacity-40"
+                [disabled]="busyId() !== null"
+                (click)="toggleFeatured(concert)"
+              >
+                {{ concert.featured ? 'Quitar destacado' : 'Destacar' }}
+              </button>
+              <button
+                type="button"
+                class="inline-flex min-h-10 items-center justify-center rounded-md border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-bone transition hover:border-muted hover:bg-surface-2 disabled:opacity-40"
+                [disabled]="busyId() !== null"
+                (click)="toggleHidden(concert)"
+              >
+                {{ concert.hidden ? 'Mostrar' : 'Ocultar' }}
+              </button>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+
+    @if (totalPages() > 1) {
+      <nav
+        aria-label="Paginación de la agenda"
+        class="mt-8 flex items-center justify-between"
+      >
+        <button
+          type="button"
+          class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="!hasPrev()"
+          (click)="go(page() - 1)"
+        >
+          ← Anterior
+        </button>
+
+        <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          {{ page() + 1 }} / {{ totalPages() }}
+        </span>
+
+        <button
+          type="button"
+          class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="!hasNext()"
+          (click)="go(page() + 1)"
+        >
+          Siguiente →
+        </button>
+      </nav>
+    }
+  }
+</section>

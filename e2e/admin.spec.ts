@@ -243,4 +243,30 @@ test.describe('Redacción', () => {
       'contactos-prensa-e-imagenes.csv',
     );
   });
+
+  test('la agenda editorial carga y sincroniza sin clave', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page
+      .getByRole('navigation', { name: 'Navegación de redacción' })
+      .getByRole('link', { name: 'Agenda' })
+      .click();
+
+    await expect(page).toHaveURL(/\/admin\/agenda$/);
+    await expect(
+      page.getByRole('heading', { name: 'Agenda', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Últimas sincronizaciones' }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Metallica: M72 World Tour', { exact: true }),
+    ).toBeVisible();
+
+    await page
+      .getByRole('button', { name: 'Sincronizar Ticketmaster' })
+      .click();
+    await expect(
+      page.getByText(/Sincronización omitida|Sincronización completada/),
+    ).toBeVisible();
+  });
 });

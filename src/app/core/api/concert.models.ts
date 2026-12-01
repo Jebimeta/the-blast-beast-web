@@ -68,3 +68,76 @@ export interface ConcertQuery {
   from?: string;
   to?: string;
 }
+
+export type AdminConcertStatus = ConcertStatus | 'ARCHIVED';
+
+export interface AdminConcertSummary {
+  id: number;
+  slug: string;
+  title: string;
+  startAt: string;
+  endAt?: string | null;
+  timeTba?: boolean | null;
+  status: AdminConcertStatus;
+  genre: string;
+  genreLabel: string;
+  subgenre?: string | null;
+  venue: VenueSummary;
+  artists: ConcertArtist[];
+  featured: boolean;
+  hidden: boolean;
+  source?: string | null;
+  lastSeenAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface AdminConcertPage {
+  content: AdminConcertSummary[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
+export interface AdminConcertQuery {
+  page?: number;
+  size?: number;
+  q?: string;
+  hidden?: boolean;
+  featured?: boolean;
+  includePast?: boolean;
+}
+
+export interface ConcertCurationRequest {
+  hidden?: boolean;
+  featured?: boolean;
+}
+
+export type ConcertSyncResultStatus = 'SUCCESS' | 'SKIPPED' | 'FAILED';
+
+export interface ConcertSyncResult {
+  status: ConcertSyncResultStatus;
+  fetched: number;
+  created: number;
+  updated: number;
+  archived: number;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  message?: string | null;
+}
+
+export type ConcertSyncRunStatus = 'RUNNING' | 'SUCCESS' | 'FAILED';
+
+export interface ConcertSyncRunSummary {
+  id: number;
+  status: ConcertSyncRunStatus;
+  fetched: number;
+  created: number;
+  updated: number;
+  archived: number;
+  startedAt: string;
+  finishedAt?: string | null;
+  errorMessage?: string | null;
+}

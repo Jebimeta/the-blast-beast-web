@@ -139,6 +139,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'agenda',
+        title: 'Agenda — Redacción',
+        loadComponent: () =>
+          import('./features/admin/agenda/admin-agenda-page').then(
+            (m) => m.AdminAgendaPage,
+          ),
+      },
+      {
         path: 'contactos',
         title: 'Contactos — Redacción',
         loadComponent: () =>

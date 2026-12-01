@@ -46,6 +46,7 @@ test.describe('Accesibilidad WCAG 2.1 AA', () => {
       { path: '/admin/articulos', label: 'listado editorial' },
       { path: '/admin/articulos/nuevo', label: 'editor de artículo' },
       { path: '/admin/radar', label: 'radar editorial' },
+      { path: '/admin/agenda', label: 'agenda editorial' },
     ];
 
     for (const target of adminPages) {
@@ -53,6 +54,16 @@ test.describe('Accesibilidad WCAG 2.1 AA', () => {
       await expect(
         page.getByRole('heading', { name: 'Panel editorial' }),
       ).toBeVisible();
+      if (target.path === '/admin/agenda') {
+        // Espera a que termine la carga inicial: los botones deshabilitados
+        // usan opacidad y axe los marca por contraste mientras dura el fetch.
+        await expect(
+          page.getByRole('button', { name: 'Actualizar historial' }),
+        ).toBeEnabled();
+        await expect(
+          page.getByText('Metallica: M72 World Tour', { exact: true }),
+        ).toBeVisible();
+      }
       await expectNoAxeViolations(page, target.label);
     }
   });
