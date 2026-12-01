@@ -35,6 +35,7 @@ Frontend del portal de noticias de heavy metal **The Blast Beast**.
 | `/admin/articulos/nuevo` | Editor de artículo nuevo |
 | `/admin/articulos/:id` | Editor con vista previa, autoguardado, clasificación manual, historial y difusión en redes |
 | `/admin/radar` | Radar de lanzamientos: CRUD editorial |
+| `/admin/agenda` | Sincronización con Ticketmaster, historial y curación de conciertos |
 | `/admin/cuenta` | Cambio de contraseña del usuario autenticado |
 | `**` | 404 real (status HTTP en SSR) |
 
@@ -141,11 +142,12 @@ npm run e2e
 npm run lighthouse
 ```
 
-**Unitarios** (15 ficheros, 43 tests): portada con contenido, estado vacío y fallback al
+**Unitarios** (17 ficheros, 50 tests): portada con contenido, estado vacío y fallback al
 artículo más reciente, shell de la aplicación, pie con enlaces sociales, cinta de última
 hora, botón de volver arriba, progreso de lectura, utilidades y página del radar
 (conservadas para su futura publicación), 404 con buscador y noticia aleatoria, resolver del
-listado (filtro por categoría en todas las secciones), `SeoService`
+listado (filtro por categoría en todas las secciones), agenda editorial con sincronización y
+curación, `SeoService`
 (canonical, `noindex`, JSON-LD de artículo, evento e `ItemList`, migas y enlace de feed),
 interceptor de autenticación (Bearer solo en endpoints privados) y formulario de cambio de
 contraseña.
@@ -156,8 +158,8 @@ contraseña.
 | Spec | Tests | Contenido |
 |---|---|---|
 | `e2e/public.spec.ts` | 13 | Portada, cinta en portada y secciones, volver arriba, detalle, archivo, sección Noticias por categoría, radar oculto (404), búsqueda, agenda, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed |
-| `e2e/admin.spec.ts` | 5 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar, filtros y contactos de prensa |
-| `e2e/a11y.spec.ts` | 14 | axe WCAG 2.1 AA: un test por página pública (incluidas Noticias y agenda) y panel autenticado |
+| `e2e/admin.spec.ts` | 6 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar, filtros, contactos de prensa y agenda editorial |
+| `e2e/a11y.spec.ts` | 13 | axe WCAG 2.1 AA: un test por página pública (incluidas Noticias y agenda) y panel autenticado |
 
 **Accesibilidad**: `@axe-core/playwright` con `wcag2a`, `wcag2aa`, `wcag21a` y `wcag21aa`.
 Criterio: cero violaciones.
@@ -194,7 +196,7 @@ src/app/
 │   ├── category-store.ts
 │   └── format.ts
 ├── features/
-│   ├── admin/         # login, layout, artículos, editor, radar y contactos
+│   ├── admin/         # login, layout, artículos, editor, radar, agenda y contactos
 │   ├── home/          # portada + resolver
 │   ├── articles/      # tarjeta, listado, detalle, resolvers
 │   ├── radar/         # radar de lanzamientos + utilidades y resolver
