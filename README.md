@@ -198,8 +198,9 @@ Criterio: cero violaciones.
 
 **Lighthouse** (`lighthouserc.cjs`): móvil, 4 URLs (portada, Noticias, detalle y `/sobre`) y
 5 pasadas por URL con mediana. Umbrales 0,90 rendimiento, 0,95 accesibilidad, 0,90 buenas
-prácticas y 0,95 SEO. Informes en `reports/lighthouse/`. Las últimas cifras medidas son
-anteriores a la reorganización del portal; queda pendiente repetirlo.
+prácticas y 0,95 SEO. Informes en `reports/lighthouse/`. La CI ejecuta `npm run lighthouse`
+sobre esas cuatro URLs con el stack limpio; la pasada posterior a la reorganización
+(2026-12-18) superó los umbrales.
 
 | Variable | Uso |
 |---|---|
