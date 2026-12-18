@@ -19,11 +19,9 @@
               <div
                 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] uppercase tracking-[0.18em]"
               >
-                <a
-                  [routerLink]="['/categorias', article.category.slug]"
-                  class="text-blood-soft hover:underline"
-                  >{{ article.category.name }}</a
-                >
+                <span class="text-blood-soft">{{
+                  article.category.name
+                }}</span>
                 <span aria-hidden="true" class="text-line">/</span>
                 <time
                   [attr.datetime]="article.publishedAt"

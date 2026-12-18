@@ -1,0 +1,353 @@
+<main id="contenido">
+  @if (ticker().length) {
+    <app-latest-ticker [articles]="ticker()" />
+  }
+
+  <section class="relative overflow-hidden border-b border-line">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(229,160,0,0.20),transparent_68%)]"
+    ></div>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 opacity-[0.045] [background-image:repeating-linear-gradient(0deg,transparent,transparent_3px,#c0c0c0_4px)]"
+    ></div>
+
+    <div class="shell relative py-10 sm:py-14">
+      <nav
+        aria-label="Migas de pan"
+        class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+      >
+        <a routerLink="/" class="hover:text-bone">Inicio</a>
+        <span aria-hidden="true" class="mx-2 text-line">/</span>
+        <span class="text-bone">Lanzamientos</span>
+      </nav>
+
+      <div class="mt-6 flex flex-wrap items-end justify-between gap-6">
+        <div class="max-w-2xl">
+          <p class="eyebrow">Radar editorial</p>
+          <h1
+            class="mt-3 font-display text-5xl uppercase leading-[0.92] sm:text-6xl"
+          >
+            Lanzamientos
+          </h1>
+          <p class="mt-5 text-lg leading-relaxed text-muted">
+            Discos, EPs, singles y directos confirmados, ordenados por fecha. La
+            redacción revisa cada entrada antes de publicarla.
+          </p>
+        </div>
+
+        <a class="btn-ghost" [href]="calendarUrl">
+          <svg
+            viewBox="0 0 24 24"
+            class="size-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M8 3v4M16 3v4M3 10h18M12 14v4M10 16h4" />
+          </svg>
+          Suscribirse al calendario
+        </a>
+      </div>
+
+      <p
+        class="mt-8 font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+      >
+        {{ total() }}
+        {{ total() === 1 ? 'lanzamiento' : 'lanzamientos' }}
+      </p>
+    </div>
+  </section>
+
+  <section class="shell py-8 sm:py-10">
+    @if (genres().length || types().length || hasFilters()) {
+      <div class="flex flex-col gap-5 border-b border-line pb-6">
+        @if (genres().length) {
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <p
+              class="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+            >
+              Género
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition"
+                [class]="
+                  activeGenre() === null
+                    ? 'border-blood bg-blood/10 text-bone'
+                    : 'border-line text-muted hover:border-muted hover:text-bone'
+                "
+                [attr.aria-pressed]="activeGenre() === null"
+                (click)="filterGenre(null)"
+              >
+                Todos
+              </button>
+              @for (genre of genres(); track genre.value) {
+                <button
+                  type="button"
+                  class="rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition"
+                  [class]="
+                    activeGenre() === genre.value
+                      ? 'border-blood bg-blood/10 text-bone'
+                      : 'border-line text-muted hover:border-muted hover:text-bone'
+                  "
+                  [attr.aria-pressed]="activeGenre() === genre.value"
+                  (click)="filterGenre(genre.value)"
+                >
+                  {{ genre.label }}
+                  <span class="text-muted">{{ genre.count }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @if (types().length) {
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <p
+              class="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+            >
+              Formato
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition"
+                [class]="
+                  activeType() === null
+                    ? 'border-blood bg-blood/10 text-bone'
+                    : 'border-line text-muted hover:border-muted hover:text-bone'
+                "
+                [attr.aria-pressed]="activeType() === null"
+                (click)="filterType(null)"
+              >
+                Todos
+              </button>
+              @for (type of types(); track type.value) {
+                <button
+                  type="button"
+                  class="rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition"
+                  [class]="
+                    activeType() === type.value
+                      ? 'border-blood bg-blood/10 text-bone'
+                      : 'border-line text-muted hover:border-muted hover:text-bone'
+                  "
+                  [attr.aria-pressed]="activeType() === type.value"
+                  (click)="selectType(type.value)"
+                >
+                  {{ type.label }}
+                  <span class="text-muted">{{ type.count }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @if (releases().length) {
+      <div
+        class="mt-8 overflow-x-auto rounded-xl border border-line bg-surface/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blood"
+        tabindex="0"
+        role="region"
+        aria-label="Tabla de lanzamientos"
+      >
+        <table class="w-full min-w-[56rem] border-collapse text-left text-sm">
+          <caption class="sr-only">
+            Lanzamientos confirmados ordenados por fecha
+          </caption>
+          <thead
+            class="bg-surface-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+          >
+            <tr>
+              <th scope="col" class="px-4 py-3 font-normal">Fecha</th>
+              <th scope="col" class="px-4 py-3 font-normal">Artista</th>
+              <th scope="col" class="px-4 py-3 font-normal">Título</th>
+              <th scope="col" class="px-4 py-3 font-normal">Tipo</th>
+              <th scope="col" class="px-4 py-3 font-normal">Género</th>
+              <th scope="col" class="px-4 py-3 font-normal">Sello</th>
+              <th scope="col" class="px-4 py-3 font-normal">Escuchar</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (release of releases(); track release.id) {
+              <tr
+                [id]="'release-' + release.slug"
+                class="border-t border-line align-top transition hover:bg-surface/70"
+              >
+                <td class="px-4 py-4">
+                  <time
+                    [attr.datetime]="release.releaseDate"
+                    class="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.1em] text-bone"
+                  >
+                    {{ dateLabel(release.releaseDate) }}
+                  </time>
+                </td>
+                <td class="px-4 py-4">
+                  <span
+                    class="font-mono text-[11px] uppercase tracking-[0.16em] text-blood-soft"
+                  >
+                    {{ release.artistName }}
+                  </span>
+                </td>
+                <th scope="row" class="px-4 py-4 font-normal">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span
+                      class="font-display text-base uppercase leading-tight text-bone"
+                    >
+                      {{ release.title }}
+                    </span>
+                    @if (release.featured) {
+                      <span
+                        class="rounded-full bg-blood px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-ink"
+                      >
+                        Destacado
+                      </span>
+                    }
+                  </div>
+                  @if (release.notes) {
+                    <p
+                      class="mt-1.5 max-w-md text-xs leading-relaxed text-muted"
+                    >
+                      {{ release.notes }}
+                    </p>
+                  }
+                </th>
+                <td class="px-4 py-4">
+                  <span
+                    class="inline-block whitespace-nowrap rounded-full border border-line px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted"
+                  >
+                    {{ typeLabel(release.type) }}
+                  </span>
+                </td>
+                <td class="px-4 py-4 text-xs text-muted">
+                  {{ release.genre ?? '—' }}
+                </td>
+                <td class="px-4 py-4 text-xs text-muted">
+                  {{ release.label ?? '—' }}
+                </td>
+                <td class="px-4 py-4">
+                  @if (release.listenUrl) {
+                    <a
+                      class="inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap font-display text-[11px] uppercase tracking-[0.14em] text-blood-soft transition hover:text-bone"
+                      [href]="release.listenUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [attr.aria-label]="
+                        'Escuchar ' +
+                        release.title +
+                        ' de ' +
+                        release.artistName
+                      "
+                    >
+                      Escuchar
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  } @else {
+                    <span class="text-muted" aria-hidden="true">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <nav
+          aria-label="Paginación"
+          class="mt-8 flex items-center justify-between border-t border-line pt-6"
+        >
+          <button
+            type="button"
+            class="btn-ghost !px-4 !py-2 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+            [disabled]="page().first"
+            (click)="goToPage(page().page - 1)"
+          >
+            ← Anterior
+          </button>
+
+          <span
+            class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+          >
+            Página {{ pageNumber() }} / {{ totalPages() }}
+          </span>
+
+          <button
+            type="button"
+            class="btn-ghost !px-4 !py-2 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+            [disabled]="page().last"
+            (click)="goToPage(page().page + 1)"
+          >
+            Siguiente →
+          </button>
+        </nav>
+      }
+    } @else {
+      <div class="mt-8 rounded-xl border border-line bg-surface p-8">
+        @if (hasFilters()) {
+          <p class="font-display text-lg uppercase tracking-wide">
+            No hay lanzamientos con estos filtros
+          </p>
+          <p class="mt-2 max-w-xl text-sm text-muted">
+            Prueba con otro género o formato, o quita los filtros para ver el
+            radar completo.
+          </p>
+          <div class="mt-5 flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="btn-ghost !px-4 !py-2 !text-xs"
+              (click)="clearFilters()"
+            >
+              Quitar filtros
+            </button>
+            <a routerLink="/articulos" class="btn-ghost !px-4 !py-2 !text-xs">
+              Leer las últimas noticias
+            </a>
+          </div>
+        } @else if (pastLastPage()) {
+          <p class="font-display text-lg uppercase tracking-wide">
+            Esta página no tiene lanzamientos
+          </p>
+          <p class="mt-2 max-w-xl text-sm text-muted">
+            El listado completo tiene {{ total() }} lanzamientos; vuelve a la
+            primera página.
+          </p>
+          <div class="mt-5 flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="btn-ghost !px-4 !py-2 !text-xs"
+              (click)="goToPage(0)"
+            >
+              Volver a la primera página
+            </button>
+          </div>
+        } @else {
+          <p class="font-display text-lg uppercase tracking-wide">
+            Todavía no hay lanzamientos publicados
+          </p>
+          <p class="mt-2 max-w-xl text-sm text-muted">
+            La redacción publicará aquí los discos, EPs y singles confirmados en
+            cuanto los verifique.
+          </p>
+          <div class="mt-5 flex flex-wrap gap-3">
+            <a routerLink="/articulos" class="btn-ghost !px-4 !py-2 !text-xs">
+              Leer las últimas noticias
+            </a>
+          </div>
+        }
+      </div>
+    }
+
+    <p class="mt-8 max-w-3xl text-xs leading-relaxed text-muted">
+      El radar se actualiza a mano: solo entran fechas confirmadas por la banda,
+      el sello o la promotora. Si detectas un error, escríbenos y lo corregimos.
+      Puedes importar los próximos seis meses en tu calendario con el enlace de
+      arriba.
+    </p>
+  </section>
+</main>

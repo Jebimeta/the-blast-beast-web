@@ -3,10 +3,9 @@ import { SEED_ARTICLE, expectNoAxeViolations, loginAsAdmin } from './support';
 
 const PUBLIC_PAGES = [
   { path: '/', label: 'portada' },
-  { path: '/articulos', label: 'archivo' },
+  { path: '/articulos', label: 'Noticias' },
   { path: `/articulos/${SEED_ARTICLE}`, label: 'detalle de artículo' },
-  { path: '/categorias/noticias', label: 'sección Noticias' },
-  { path: '/categorias/conciertos', label: 'categoría' },
+  { path: '/lanzamientos', label: 'Lanzamientos' },
   { path: '/buscar?q=metallica', label: 'búsqueda' },
   { path: '/agenda', label: 'agenda' },
   { path: '/sobre', label: 'sobre' },

@@ -101,36 +101,39 @@
     </button>
   </div>
 
-  @if (store.categories().length) {
-    <div class="hidden border-t border-line lg:block">
-      <nav aria-label="Secciones" class="shell flex h-12 items-center gap-7">
-        <a
-          routerLink="/"
-          routerLinkActive="text-bone after:scale-x-100"
-          [routerLinkActiveOptions]="{ exact: true }"
-          class="relative whitespace-nowrap py-1 font-display text-sm uppercase tracking-[0.18em] text-muted transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-blood-soft after:transition-transform after:duration-200 hover:text-bone hover:after:scale-x-100"
-        >
-          Inicio
-        </a>
-        @for (category of store.categories(); track category.slug) {
-          <a
-            [routerLink]="['/categorias', category.slug]"
-            routerLinkActive="text-bone after:scale-x-100"
-            class="relative whitespace-nowrap py-1 font-display text-sm uppercase tracking-[0.18em] text-muted transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-blood-soft after:transition-transform after:duration-200 hover:text-bone hover:after:scale-x-100"
-          >
-            {{ category.name }}
-          </a>
-        }
-        <a
-          routerLink="/agenda"
-          routerLinkActive="text-bone after:scale-x-100"
-          class="relative whitespace-nowrap py-1 font-display text-sm uppercase tracking-[0.18em] text-muted transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-blood-soft after:transition-transform after:duration-200 hover:text-bone hover:after:scale-x-100"
-        >
-          Agenda
-        </a>
-      </nav>
-    </div>
-  }
+  <div class="hidden border-t border-line lg:block">
+    <nav aria-label="Secciones" class="shell flex h-12 items-center gap-7">
+      <a
+        routerLink="/"
+        routerLinkActive="text-bone after:scale-x-100"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="relative whitespace-nowrap py-1 font-display text-sm uppercase tracking-[0.18em] text-muted transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-blood-soft after:transition-transform after:duration-200 hover:text-bone hover:after:scale-x-100"
+      >
+        Inicio
+      </a>
+      <a
+        routerLink="/articulos"
+        routerLinkActive="text-bone after:scale-x-100"
+        class="relative whitespace-nowrap py-1 font-display text-sm uppercase tracking-[0.18em] text-muted transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-blood-soft after:transition-transform after:duration-200 hover:text-bone hover:after:scale-x-100"
+      >
+        Noticias
+      </a>
+      <a
+        routerLink="/lanzamientos"
+        routerLinkActive="text-bone after:scale-x-100"
+        class="relative whitespace-nowrap py-1 font-display text-sm uppercase tracking-[0.18em] text-muted transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-blood-soft after:transition-transform after:duration-200 hover:text-bone hover:after:scale-x-100"
+      >
+        Lanzamientos
+      </a>
+      <a
+        routerLink="/agenda"
+        routerLinkActive="text-bone after:scale-x-100"
+        class="relative whitespace-nowrap py-1 font-display text-sm uppercase tracking-[0.18em] text-muted transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-blood-soft after:transition-transform after:duration-200 hover:text-bone hover:after:scale-x-100"
+      >
+        Agenda
+      </a>
+    </nav>
+  </div>
 
   @if (menuOpen()) {
     <div id="mobile-menu" class="border-t border-line bg-ink lg:hidden">
@@ -171,40 +174,45 @@
           </button>
         </form>
 
-        @if (store.categories().length) {
-          <nav aria-label="Secciones" class="flex flex-col">
-            <a
-              routerLink="/"
-              routerLinkActive="text-bone"
-              [routerLinkActiveOptions]="{ exact: true }"
-              class="flex items-center justify-between border-b border-line py-3 font-display text-base uppercase tracking-[0.16em] text-muted transition duration-200 hover:translate-x-1 hover:text-bone"
-              (click)="closeMenu()"
-            >
-              Inicio
-              <span aria-hidden="true">→</span>
-            </a>
-            @for (category of store.categories(); track category.slug) {
-              <a
-                [routerLink]="['/categorias', category.slug]"
-                routerLinkActive="text-bone"
-                class="flex items-center justify-between border-b border-line py-3 font-display text-base uppercase tracking-[0.16em] text-muted transition duration-200 hover:translate-x-1 hover:text-bone"
-                (click)="closeMenu()"
-              >
-                {{ category.name }}
-                <span aria-hidden="true">→</span>
-              </a>
-            }
-            <a
-              routerLink="/agenda"
-              routerLinkActive="text-bone"
-              class="flex items-center justify-between py-3 font-display text-base uppercase tracking-[0.16em] text-muted transition duration-200 hover:translate-x-1 hover:text-bone"
-              (click)="closeMenu()"
-            >
-              Agenda
-              <span aria-hidden="true">→</span>
-            </a>
-          </nav>
-        }
+        <nav aria-label="Secciones" class="flex flex-col">
+          <a
+            routerLink="/"
+            routerLinkActive="text-bone"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="flex items-center justify-between border-b border-line py-3 font-display text-base uppercase tracking-[0.16em] text-muted transition duration-200 hover:translate-x-1 hover:text-bone"
+            (click)="closeMenu()"
+          >
+            Inicio
+            <span aria-hidden="true">→</span>
+          </a>
+          <a
+            routerLink="/articulos"
+            routerLinkActive="text-bone"
+            class="flex items-center justify-between border-b border-line py-3 font-display text-base uppercase tracking-[0.16em] text-muted transition duration-200 hover:translate-x-1 hover:text-bone"
+            (click)="closeMenu()"
+          >
+            Noticias
+            <span aria-hidden="true">→</span>
+          </a>
+          <a
+            routerLink="/lanzamientos"
+            routerLinkActive="text-bone"
+            class="flex items-center justify-between border-b border-line py-3 font-display text-base uppercase tracking-[0.16em] text-muted transition duration-200 hover:translate-x-1 hover:text-bone"
+            (click)="closeMenu()"
+          >
+            Lanzamientos
+            <span aria-hidden="true">→</span>
+          </a>
+          <a
+            routerLink="/agenda"
+            routerLinkActive="text-bone"
+            class="flex items-center justify-between py-3 font-display text-base uppercase tracking-[0.16em] text-muted transition duration-200 hover:translate-x-1 hover:text-bone"
+            (click)="closeMenu()"
+          >
+            Agenda
+            <span aria-hidden="true">→</span>
+          </a>
+        </nav>
       </div>
     </div>
   }

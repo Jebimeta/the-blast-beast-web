@@ -165,9 +165,7 @@ test.describe('Redacción', () => {
     ).toBeVisible();
     await expect(page.getByText(title).first()).toBeVisible();
 
-    const publicList = await request.get(
-      `/api/v1/releases?month=${month}&size=100`,
-    );
+    const publicList = await request.get('/api/v1/releases?size=100');
     expect(publicList.status()).toBe(200);
     const body = (await publicList.json()) as {
       content: { title: string; artistName: string }[];
@@ -177,6 +175,14 @@ test.describe('Redacción', () => {
         (release) => release.title === title && release.artistName === artist,
       ),
     ).toBe(true);
+
+    // El lanzamiento creado en redacción aparece también en la tabla pública.
+    await page.goto('/lanzamientos');
+    await expect(
+      page
+        .getByRole('region', { name: 'Tabla de lanzamientos' })
+        .getByRole('row', { name: new RegExp(title) }),
+    ).toBeVisible();
 
     await page.goto('/admin/radar');
     await page.getByLabel('Buscar lanzamientos').fill(title);

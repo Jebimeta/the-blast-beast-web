@@ -29,9 +29,9 @@ const emptyPage: ArticlePage = {
   last: true,
 };
 
-function route(slug: string, page?: string): ActivatedRouteSnapshot {
+function route(page?: string): ActivatedRouteSnapshot {
   return {
-    paramMap: convertToParamMap({ slug }),
+    paramMap: convertToParamMap({}),
     queryParamMap: convertToParamMap(page ? { page } : {}),
   } as ActivatedRouteSnapshot;
 }
@@ -52,56 +52,56 @@ describe('articleListResolver', () => {
 
   afterEach(() => http.verify());
 
-  it('filtra Noticias por su categoría como el resto de secciones', async () => {
+  it('lista todas las noticias sin filtrar por categoría', async () => {
     const result = firstValueFrom(
       TestBed.runInInjectionContext(() =>
-        articleListResolver(route('noticias'), {} as RouterStateSnapshot),
+        articleListResolver(route(), {} as RouterStateSnapshot),
       ) as Observable<ArticleListData>,
     );
 
     const articles = http.expectOne(
       (request) => request.url === `${API}/api/v1/articles`,
     );
-    expect(articles.request.params.get('category')).toBe('noticias');
+    expect(articles.request.params.has('category')).toBe(false);
     expect(articles.request.params.has('tag')).toBe(false);
     expect(articles.request.params.get('page')).toBe('0');
     expect(articles.request.params.get('size')).toBe('9');
+    expect(articles.request.params.get('sort')).toBe('latest');
     articles.flush(emptyPage);
 
-    http
-      .expectOne(`${API}/api/v1/categories`)
-      .flush([{ id: 1, slug: 'noticias', name: 'Noticias', articleCount: 1 }]);
+    http.expectNone(`${API}/api/v1/categories`);
 
     const data = await result;
-    expect(data.category?.slug).toBe('noticias');
+    expect(data.page).toEqual(emptyPage);
   });
 
-  it('mantiene el filtro por categoría en el resto de secciones', async () => {
-    const result = firstValueFrom(
+  it('envía la página solicitada y normaliza páginas inválidas', async () => {
+    const second = firstValueFrom(
       TestBed.runInInjectionContext(() =>
-        articleListResolver(
-          route('conciertos', '2'),
-          {} as RouterStateSnapshot,
-        ),
+        articleListResolver(route('2'), {} as RouterStateSnapshot),
       ) as Observable<ArticleListData>,
     );
 
-    const articles = http.expectOne(
+    const requested = http.expectOne(
       (request) => request.url === `${API}/api/v1/articles`,
     );
-    expect(articles.request.params.get('category')).toBe('conciertos');
-    expect(articles.request.params.has('tag')).toBe(false);
-    expect(articles.request.params.get('page')).toBe('2');
-    articles.flush({ ...emptyPage, page: 2 });
+    expect(requested.request.params.get('page')).toBe('2');
+    requested.flush({ ...emptyPage, page: 2, first: false });
 
-    http
-      .expectOne(`${API}/api/v1/categories`)
-      .flush([
-        { id: 2, slug: 'conciertos', name: 'Conciertos', articleCount: 3 },
-      ]);
+    expect((await second).page.page).toBe(2);
 
-    const data = await result;
-    expect(data.category?.slug).toBe('conciertos');
-    expect(data.page.page).toBe(2);
+    const fallback = firstValueFrom(
+      TestBed.runInInjectionContext(() =>
+        articleListResolver(route('abc'), {} as RouterStateSnapshot),
+      ) as Observable<ArticleListData>,
+    );
+
+    const invalid = http.expectOne(
+      (request) => request.url === `${API}/api/v1/articles`,
+    );
+    expect(invalid.request.params.get('page')).toBe('0');
+    invalid.flush(emptyPage);
+
+    expect((await fallback).page.page).toBe(0);
   });
 });

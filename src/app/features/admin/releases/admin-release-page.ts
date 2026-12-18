@@ -21,7 +21,7 @@ import {
   RELEASE_TYPES,
   formatReleaseDate,
   releaseTypeLabel,
-} from '../../radar/radar.utils';
+} from '../../releases/release.utils';
 
 @Component({
   selector: 'app-admin-release-page',

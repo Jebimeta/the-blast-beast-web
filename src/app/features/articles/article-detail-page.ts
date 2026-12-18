@@ -143,10 +143,7 @@ export class ArticleDetailPage {
 
       this.seo.applyBreadcrumbJsonLd([
         { name: 'Inicio', path: '/' },
-        {
-          name: article.category.name,
-          path: `/categorias/${article.category.slug}`,
-        },
+        { name: 'Noticias', path: '/articulos' },
         { name: article.title, path },
       ]);
     });

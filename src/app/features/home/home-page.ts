@@ -58,7 +58,7 @@ export class HomePage {
     this.seo.apply({
       title: 'The Blast Beast — Noticias de heavy metal',
       description:
-        'Noticias de heavy metal, lanzamientos, conciertos y entrevistas. Información de la escena sin relleno ni clickbait.',
+        'Noticias de heavy metal, lanzamientos y agenda de conciertos. Información de la escena sin relleno ni clickbait.',
       path: '/',
     });
     this.seo.applySiteJsonLd();

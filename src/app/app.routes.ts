@@ -1,4 +1,10 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import {
+  type RedirectFunction,
+  Router,
+  type Routes,
+  type UrlTree,
+} from '@angular/router';
 import { adminGuard } from './core/auth/admin.guard';
 import {
   articleDetailResolver,
@@ -7,8 +13,44 @@ import {
 import { agendaResolver } from './features/agenda/agenda.resolvers';
 import { bandResolver } from './features/bands/band.resolver';
 import { homeResolver } from './features/home/home.resolver';
+import { releasesResolver } from './features/releases/releases.resolver';
 import { searchResolver } from './features/search/search.resolver';
 import { latestTickerResolver } from './layout/latest-ticker/latest-ticker.resolver';
+
+/**
+ * Las categorías dejan de ser secciones públicas: Lanzamientos mantiene su
+ * listado propio (con `page` 0-based convertido a `pagina` 1-based) y el resto
+ * de secciones anteriores caen en Noticias, conservando sus parámetros.
+ */
+const legacyCategoryRedirect: RedirectFunction = (route): UrlTree => {
+  const router = inject(Router);
+  const params = route.queryParamMap;
+  const queryParams: Record<string, string | number> = {};
+
+  for (const key of params.keys) {
+    if (key === 'page' || key === 'mes') {
+      continue;
+    }
+    const value = params.get(key);
+    if (value !== null) {
+      queryParams[key] = value;
+    }
+  }
+
+  if (route.paramMap.get('slug') === 'lanzamientos') {
+    const page = Number(params.get('page'));
+    if (Number.isInteger(page) && page > 0) {
+      queryParams['pagina'] = page + 1;
+    }
+    return router.createUrlTree(['/lanzamientos'], { queryParams });
+  }
+
+  const page = params.get('page');
+  if (page !== null) {
+    queryParams['page'] = page;
+  }
+  return router.createUrlTree(['/articulos'], { queryParams });
+};
 
 export const routes: Routes = [
   {
@@ -35,12 +77,21 @@ export const routes: Routes = [
       ),
   },
   {
-    path: 'categorias/:slug',
-    title: 'Sección — The Blast Beast',
-    resolve: { list: articleListResolver, ticker: latestTickerResolver },
+    path: 'lanzamientos',
+    title: 'Lanzamientos de heavy metal — The Blast Beast',
+    resolve: { data: releasesResolver, ticker: latestTickerResolver },
     runGuardsAndResolvers: 'paramsOrQueryParamsChange',
     loadComponent: () =>
-      import('./features/articles/article-list-page').then((m) => m.ArticleListPage),
+      import('./features/releases/releases-page').then((m) => m.ReleasesPage),
+  },
+  {
+    path: 'categorias/:slug',
+    redirectTo: legacyCategoryRedirect,
+  },
+  {
+    path: 'radar',
+    pathMatch: 'full',
+    redirectTo: 'lanzamientos',
   },
   {
     path: 'buscar',

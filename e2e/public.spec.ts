@@ -17,12 +17,27 @@ test.describe('Portal público', () => {
 
     const sections = page.getByRole('navigation', { name: 'Secciones' });
     await expect(sections).toBeVisible();
+    await expect(sections.getByRole('link')).toHaveText([
+      'Inicio',
+      'Noticias',
+      'Lanzamientos',
+      'Agenda',
+    ]);
     await expect(
       sections.getByRole('link', { name: 'Inicio', exact: true }),
-    ).toBeVisible();
+    ).toHaveAttribute('href', '/');
+    await expect(
+      sections.getByRole('link', { name: 'Noticias', exact: true }),
+    ).toHaveAttribute('href', '/articulos');
+    await expect(
+      sections.getByRole('link', { name: 'Lanzamientos', exact: true }),
+    ).toHaveAttribute('href', '/lanzamientos');
     await expect(
       sections.getByRole('link', { name: 'Agenda', exact: true }),
-    ).toBeVisible();
+    ).toHaveAttribute('href', '/agenda');
+    await expect(
+      page.locator('main#contenido a[href^="/categorias/"]'),
+    ).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: /Metallica anuncia una gira/i }).first(),
     ).toBeVisible();
@@ -46,7 +61,7 @@ test.describe('Portal público', () => {
   test('la cinta de última hora aparece en las secciones', async ({ page }) => {
     const paths = [
       '/articulos',
-      '/categorias/conciertos',
+      '/lanzamientos',
       `/articulos/${SEED_ARTICLE}`,
       '/buscar?q=metallica',
       '/bandas/metallica',
@@ -98,46 +113,244 @@ test.describe('Portal público', () => {
     });
     await expect(related).toBeVisible();
     await expect(related.getByRole('link').first()).toBeVisible();
+
+    const breadcrumbs = page.getByRole('navigation', {
+      name: 'Migas de pan',
+    });
+    await expect(breadcrumbs).toContainText('Inicio');
+    await expect(
+      breadcrumbs.getByRole('link', { name: 'Noticias', exact: true }),
+    ).toHaveAttribute('href', '/articulos');
+    await expect(breadcrumbs).toContainText('Metallica anuncia una gira');
+    await expect(
+      page.locator('main#contenido a[href^="/categorias/"]'),
+    ).toHaveCount(0);
   });
 
-  test('el archivo lista artículos y la categoría filtra por sección', async ({
+  test('Noticias reúne todos los artículos publicados sin filtrar por categoría', async ({
     page,
   }) => {
     await page.goto('/articulos');
+
     await expect(
-      page.getByRole('heading', { name: 'Todas las noticias' }),
+      page.getByRole('heading', { name: 'Todas las noticias', exact: true }),
     ).toBeVisible();
-    expect(await page.locator('article').count()).toBeGreaterThanOrEqual(6);
+    await expect(page.locator('main#contenido')).toContainText(
+      'Todas las noticias de heavy metal',
+    );
+
+    const published = [
+      { text: 'Metallica anuncia una gira europea', category: 'Conciertos' },
+      { text: 'Judas Priest entra al estudio', category: 'Lanzamientos' },
+      { text: 'El Resurrection Fest desvela el cartel', category: 'Conciertos' },
+      { text: 'Mikael', category: 'Entrevistas' },
+      { text: 'Gojira estrena', category: 'Lanzamientos' },
+      { text: 'Sabaton anuncia tres fechas', category: 'Conciertos' },
+      { text: 'Iron Maiden prepara un documental', category: 'Noticias' },
+      { text: 'Nightwish anuncia un parón', category: 'Noticias' },
+    ];
+    const seen = new Map<string, number>();
+    const cards = page.locator('main#contenido article');
+
+    // Recorre todas las páginas del listado: los artículos publicados deben
+    // aparecer una sola vez, con su categoría como etiqueta visual.
+    for (let pageNumber = 1; ; pageNumber++) {
+      await expect(cards.first()).toBeVisible();
+      expect(await cards.count()).toBeGreaterThanOrEqual(pageNumber === 1 ? 6 : 1);
+      await expect(
+        page.locator('main#contenido a[href^="/categorias/"]'),
+      ).toHaveCount(0);
+      await expect(page.locator('main#contenido')).not.toContainText(
+        'Artículo archivado',
+      );
+      await expect(page.locator('main#contenido')).not.toContainText(
+        'Artículo en borrador',
+      );
+
+      for (const cardText of await cards.allTextContents()) {
+        for (const { text, category } of published) {
+          if (cardText.includes(text)) {
+            expect(cardText, `categoría de «${text}»`).toContain(category);
+            seen.set(text, (seen.get(text) ?? 0) + 1);
+          }
+        }
+      }
+
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        pageNumber === 1
+          ? /\/articulos$/
+          : new RegExp(`/articulos\\?page=${pageNumber - 1}$`),
+      );
+
+      const next = page.getByRole('button', { name: 'Siguiente →' });
+      if ((await next.count()) === 0 || (await next.isDisabled())) {
+        break;
+      }
+      await next.click();
+      await expect(page).toHaveURL(
+        new RegExp(`/articulos\\?page=${pageNumber}$`),
+      );
+      await expect(
+        page.locator('nav[aria-label="Paginación"] span'),
+      ).toContainText(`${pageNumber + 1} / `);
+    }
+
+    for (const { text } of published) {
+      expect(seen.get(text), `tarjeta de «${text}»`).toBe(1);
+    }
+  });
+
+  test('las categorías y el radar anteriores redirigen a las nuevas secciones', async ({
+    page,
+  }) => {
+    await page.goto('/categorias/noticias?page=1');
+    await expect(page).toHaveURL(/\/articulos\?page=1$/);
+    await expect(
+      page.getByRole('heading', { name: 'Todas las noticias', exact: true }),
+    ).toBeVisible();
+
+    await page.goto('/articulos?page=99');
+    await expect(page.getByText('Esta página no tiene noticias')).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Volver a la primera página' })
+      .click();
+    await expect(page).toHaveURL(/\/articulos$/);
 
     await page.goto('/categorias/conciertos');
+    await expect(page).toHaveURL(/\/articulos$/);
     await expect(
-      page.getByRole('heading', { name: 'Conciertos', exact: true }),
+      page.getByRole('heading', { name: 'Todas las noticias', exact: true }),
     ).toBeVisible();
-    expect(await page.locator('article').count()).toBeGreaterThanOrEqual(3);
 
-    // «Noticias» filtra por su categoría, igual que el resto de secciones.
-    await page.goto('/categorias/noticias');
+    await page.goto('/categorias/lanzamientos');
+    await expect(page).toHaveURL(/\/lanzamientos$/);
     await expect(
-      page.getByRole('heading', { name: 'Noticias', exact: true }),
+      page.getByRole('heading', { name: 'Lanzamientos', exact: true }),
     ).toBeVisible();
-    const noticiasCards = page.locator('article');
+
+    await page.goto('/radar');
+    await expect(page).toHaveURL(/\/lanzamientos$/);
     await expect(
-      noticiasCards.filter({ hasText: 'Nightwish anuncia un parón indefinido' }),
-    ).toHaveCount(1);
+      page.getByRole('heading', { name: 'Lanzamientos', exact: true }),
+    ).toBeVisible();
+  });
+
+  test('Lanzamientos muestra la tabla completa con filtros, calendario y estados', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/lanzamientos');
+
+    await expect(page).toHaveTitle(
+      'Lanzamientos de heavy metal — The Blast Beast',
+    );
     await expect(
-      noticiasCards.filter({
-        hasText: 'Iron Maiden prepara un documental sobre sus primeros años',
-      }),
-    ).toHaveCount(1);
-    await expect(
-      noticiasCards.filter({
-        hasText: 'Metallica anuncia una gira europea de estadios en 2027',
-      }),
-    ).toHaveCount(0);
+      page.getByRole('heading', { name: 'Lanzamientos', exact: true }),
+    ).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
-      /\/categorias\/noticias$/,
+      /\/lanzamientos$/,
     );
+    await expect(
+      page.getByRole('link', { name: 'Suscribirse al calendario' }),
+    ).toHaveAttribute('href', '/api/v1/releases/calendar.ics?months=6');
+
+    const tableRegion = page.getByRole('region', {
+      name: 'Tabla de lanzamientos',
+    });
+    await expect(tableRegion).toBeVisible();
+
+    const headers = tableRegion.locator('thead th');
+    await expect(headers).toHaveText([
+      'Fecha',
+      'Artista',
+      'Título',
+      'Tipo',
+      'Género',
+      'Sello',
+      'Escuchar',
+    ]);
+
+    const rows = tableRegion.locator('tbody tr');
+    expect(await rows.count()).toBeGreaterThanOrEqual(7);
+    for (const title of [
+      'The Silent Tide',
+      'The Forge of Fury',
+      'The Last Will and Testament',
+      'Decades of Silence',
+      'Shield of the North',
+      'Legends of the Winter War',
+      'Live After Death 2027',
+    ]) {
+      await expect(rows.filter({ hasText: title }), `fila de ${title}`)
+        .toHaveCount(1);
+    }
+
+    // Orden ascendente por fecha: Gojira abre la tabla.
+    await expect(rows.first()).toContainText('Gojira');
+    await expect(rows.first()).toContainText('The Silent Tide');
+    await expect(rows.first()).toContainText('Single');
+    await expect(rows.first()).toContainText('Progressive death metal');
+
+    const metallica = rows.filter({ hasText: 'The Forge of Fury' });
+    await expect(metallica).toContainText('Destacado');
+    await expect(metallica).toContainText('Thrash metal');
+    await expect(metallica).toContainText('Blackened Recordings');
+    await expect(metallica.locator('time')).toHaveAttribute(
+      'datetime',
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
+    // El seed no trae enlaces de escucha: la columna queda con guiones.
+    await expect(tableRegion.locator('tbody a[href^="http"]')).toHaveCount(0);
+
+    const ics = await request.get('/api/v1/releases/calendar.ics?months=6');
+    expect(ics.status()).toBe(200);
+    expect(ics.headers()['content-type']).toContain('text/calendar');
+    expect(await ics.text()).toContain('BEGIN:VCALENDAR');
+
+    await page.getByRole('button', { name: /^Thrash metal/ }).click();
+    await expect(page).toHaveURL(/\/lanzamientos\?genero=thrash-metal$/);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('The Forge of Fury');
+    await expect(
+      page.getByRole('button', { name: /^Thrash metal/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('button', { name: /^Single/ }).click();
+    await expect(page).toHaveURL(
+      /\/lanzamientos\?genero=thrash-metal&tipo=single$/,
+    );
+    await expect(
+      page.getByText('No hay lanzamientos con estos filtros'),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Quitar filtros' }).click();
+    await expect(page).toHaveURL(/\/lanzamientos$/);
+    expect(await rows.count()).toBeGreaterThanOrEqual(7);
+
+    await page.getByRole('button', { name: /^Progressive metal/ }).click();
+    await expect(page).toHaveURL(/\/lanzamientos\?genero=progressive-metal$/);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('The Last Will and Testament');
+    await expect(rows.first()).toContainText('Destacado');
+
+    await page.getByRole('button', { name: /^Álbum/ }).click();
+    await expect(page).toHaveURL(
+      /\/lanzamientos\?genero=progressive-metal&tipo=album$/,
+    );
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('The Last Will and Testament');
+
+    // Una página fuera de rango ofrece volver al principio.
+    await page.goto('/lanzamientos?pagina=2');
+    await expect(
+      page.getByText('Esta página no tiene lanzamientos'),
+    ).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Volver a la primera página' })
+      .click();
+    await expect(page).toHaveURL(/\/lanzamientos$/);
+    expect(await rows.count()).toBeGreaterThanOrEqual(7);
   });
 
   test('la búsqueda full-text devuelve resultados', async ({ page }) => {
@@ -151,17 +364,6 @@ test.describe('Portal público', () => {
     );
     await expect(
       page.getByRole('link', { name: /Metallica anuncia una gira/i }).first(),
-    ).toBeVisible();
-  });
-
-  test('el radar público permanece oculto hasta su lanzamiento', async ({
-    page,
-  }) => {
-    const response = await page.goto('/radar');
-
-    expect(response?.status()).toBe(404);
-    await expect(
-      page.getByRole('heading', { name: /Esta página se cayó/i }),
     ).toBeVisible();
   });
 
@@ -254,8 +456,10 @@ test.describe('Portal público', () => {
     expect(sitemap.headers()['content-type']).toContain('xml');
     const sitemapXml = await sitemap.text();
     expect(sitemapXml).toContain(`/articulos/${SEED_ARTICLE}`);
+    expect(sitemapXml).toContain('/lanzamientos');
     expect(sitemapXml).toContain('/agenda');
     expect(sitemapXml).toContain('/aviso-legal');
+    expect(sitemapXml).not.toContain('/categorias/');
 
     const robots = await request.get('/robots.txt');
     expect(robots.status()).toBe(200);
@@ -263,15 +467,24 @@ test.describe('Portal público', () => {
 
     const feed = await request.get('/feed.xml');
     expect(feed.status()).toBe(200);
-    expect(await feed.text()).toContain('<rss');
+    const feedXml = await feed.text();
+    expect(feedXml).toContain('<rss');
+    expect(feedXml).toContain('Nightwish anuncia');
+    expect(feedXml).toContain('Metallica anuncia una gira europea');
 
-    const newsFeed = await request.get('/categorias/noticias/feed.xml');
-    expect(newsFeed.status()).toBe(200);
-    const newsXml = await newsFeed.text();
-    expect(newsXml).toContain('Nightwish anuncia un parón indefinido');
-    expect(newsXml).toContain(
-      'Iron Maiden prepara un documental sobre sus primeros años',
+    // Los antiguos feeds por categoría redirigen de forma permanente al global.
+    const legacyFeed = await request.get('/categorias/noticias/feed.xml', {
+      maxRedirects: 0,
+    });
+    expect(legacyFeed.status()).toBe(301);
+    expect(legacyFeed.headers()['location']).toBe('/feed.xml');
+    expect(legacyFeed.headers()['content-type'] ?? '').not.toContain('xml');
+
+    const legacyCategoryFeed = await request.get(
+      '/categorias/conciertos/feed.xml',
+      { maxRedirects: 0 },
     );
-    expect(newsXml).not.toContain('Metallica anuncia una gira europea');
+    expect(legacyCategoryFeed.status()).toBe(301);
+    expect(legacyCategoryFeed.headers()['location']).toBe('/feed.xml');
   });
 });

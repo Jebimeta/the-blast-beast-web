@@ -21,7 +21,8 @@ describe('Footer', () => {
     ) as HTMLAnchorElement[];
 
     expect(links.map((link) => link.textContent?.trim())).toEqual([
-      'Archivo',
+      'Noticias',
+      'Lanzamientos',
       'Buscar',
       'Agenda',
       'Sobre',
@@ -32,6 +33,8 @@ describe('Footer', () => {
     ]);
 
     const hrefs = links.map((link) => link.getAttribute('href'));
+    expect(hrefs).toContain('/articulos');
+    expect(hrefs).toContain('/lanzamientos');
     expect(hrefs).toContain('/agenda');
     expect(hrefs).toContain('/privacidad');
     expect(hrefs).toContain('/aviso-legal');

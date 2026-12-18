@@ -26,15 +26,17 @@ describe('SeoService', () => {
 
   it('aplica título, descripción, canonical y Open Graph con URL absoluta', () => {
     service.apply({
-      title: 'Conciertos — The Blast Beast',
-      description: 'Giras y festivales.',
-      path: '/categorias/conciertos?page=1',
+      title: 'Todas las noticias — The Blast Beast',
+      description: 'Actualidad de la escena.',
+      path: '/articulos?page=1',
     });
 
-    expect(title.getTitle()).toBe('Conciertos — The Blast Beast');
-    expect(meta.getTag('name="description"')?.content).toBe('Giras y festivales.');
+    expect(title.getTitle()).toBe('Todas las noticias — The Blast Beast');
+    expect(meta.getTag('name="description"')?.content).toBe(
+      'Actualidad de la escena.',
+    );
     expect(meta.getTag('property="og:url"')?.content).toBe(
-      'https://theblastbeast.test/categorias/conciertos?page=1',
+      'https://theblastbeast.test/articulos?page=1',
     );
     expect(meta.getTag('property="og:image"')?.content).toBe(
       'https://theblastbeast.test/og-default.jpg',
@@ -49,7 +51,7 @@ describe('SeoService', () => {
     );
     expect(
       document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
-    ).toBe('https://theblastbeast.test/categorias/conciertos?page=1');
+    ).toBe('https://theblastbeast.test/articulos?page=1');
   });
 
   it('usa la imagen específica, su alt y la normaliza a URL absoluta', () => {
@@ -119,7 +121,7 @@ describe('SeoService', () => {
     });
     service.applyBreadcrumbJsonLd([
       { name: 'Inicio', path: '/' },
-      { name: 'Conciertos', path: '/categorias/conciertos' },
+      { name: 'Noticias', path: '/articulos' },
     ]);
 
     expect(document.querySelectorAll('script#article-jsonld')).toHaveLength(1);
@@ -130,6 +132,15 @@ describe('SeoService', () => {
     );
     expect(article['@type']).toBe('NewsArticle');
     expect(article['author'].name).toBe('Redacción Blast Beast');
+
+    const breadcrumb = JSON.parse(
+      document.querySelector('script#breadcrumb-jsonld')?.textContent ?? '{}',
+    );
+    expect(breadcrumb['@type']).toBe('BreadcrumbList');
+    expect(breadcrumb.itemListElement.map((item: { item: string }) => item.item)).toEqual([
+      'https://theblastbeast.test/',
+      'https://theblastbeast.test/articulos',
+    ]);
 
     service.apply({
       title: 'Otra página',
@@ -163,19 +174,5 @@ describe('SeoService', () => {
     expect(list.itemListElement[0].url).toBe(
       'https://theblastbeast.test/agenda#demo-metallica-madrid',
     );
-  });
-
-  it('declara el feed de la página y lo sustituye al cambiar de ruta', () => {
-    service.setFeed('/categorias/conciertos/feed.xml', 'Conciertos');
-    service.setFeed('/categorias/noticias/feed.xml', 'Noticias');
-
-    const links = document.querySelectorAll<HTMLLinkElement>(
-      'link[data-page-feed]',
-    );
-    expect(links).toHaveLength(1);
-    expect(links[0].getAttribute('href')).toBe(
-      'https://theblastbeast.test/categorias/noticias/feed.xml',
-    );
-    expect(links[0].getAttribute('title')).toBe('Noticias');
   });
 });

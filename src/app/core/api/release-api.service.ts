@@ -12,9 +12,6 @@ export class ReleaseApiService {
   listReleases(query: ReleaseQuery = {}): Observable<ReleasePage> {
     let params = new HttpParams();
 
-    if (query.month) {
-      params = params.set('month', query.month);
-    }
     if (query.genre) {
       params = params.set('genre', query.genre);
     }

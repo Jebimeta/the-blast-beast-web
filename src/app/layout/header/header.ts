@@ -5,7 +5,6 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { CategoryStore } from '../../core/category-store';
 
 @Component({
   selector: 'app-header',
@@ -15,7 +14,6 @@ import { CategoryStore } from '../../core/category-store';
 })
 export class Header {
   private readonly router = inject(Router);
-  protected readonly store = inject(CategoryStore);
 
   protected readonly menuOpen = signal(false);
 

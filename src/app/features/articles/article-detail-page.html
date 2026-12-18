@@ -20,11 +20,7 @@
           >
             <a routerLink="/" class="hover:text-bone">Inicio</a>
             <span aria-hidden="true" class="text-line">/</span>
-            <a
-              [routerLink]="['/categorias', article.category.slug]"
-              class="hover:text-bone"
-              >{{ article.category.name }}</a
-            >
+            <a routerLink="/articulos" class="hover:text-bone">Noticias</a>
             <span aria-hidden="true" class="text-line">/</span>
             <span class="truncate text-bone">{{ article.title }}</span>
           </nav>
@@ -211,7 +207,9 @@
         }
       </p>
       <div class="mt-8 flex flex-wrap gap-3">
-        <a routerLink="/articulos" class="btn-primary">Ir al archivo</a>
+        <a routerLink="/articulos" class="btn-primary"
+          >Ver todas las noticias</a
+        >
         <a routerLink="/" class="btn-ghost">Volver a la portada</a>
       </div>
     </section>

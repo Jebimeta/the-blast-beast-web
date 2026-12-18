@@ -41,9 +41,6 @@ const data: HomeData = {
     first: true,
     last: true,
   },
-  categories: [
-    { id: 1, slug: 'noticias', name: 'Noticias', articleCount: 2 },
-  ],
 };
 
 describe('HomePage', () => {
@@ -66,6 +63,9 @@ describe('HomePage', () => {
     expect(text).toContain('Leer la noticia');
     expect(text).toContain('Últimas noticias');
     expect(text).toContain('Ver todas');
+    expect(
+      fixture.nativeElement.querySelector('main#contenido a[href^="/categorias"]'),
+    ).toBeNull();
   });
 
   it('muestra un estado vacío cuando no hay contenido', () => {
@@ -73,7 +73,6 @@ describe('HomePage', () => {
     fixture.componentRef.setInput('home', {
       featured: [],
       latest: { ...data.latest, content: [], totalElements: 0, totalPages: 0 },
-      categories: [],
     } satisfies HomeData);
     fixture.detectChanges();
 
@@ -95,7 +94,6 @@ describe('HomePage', () => {
         totalElements: 1,
         totalPages: 1,
       },
-      categories: [],
     } satisfies HomeData);
     fixture.detectChanges();
 

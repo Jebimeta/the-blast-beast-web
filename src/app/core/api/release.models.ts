@@ -31,13 +31,11 @@ export interface ReleasePage {
   totalPages: number;
   first: boolean;
   last: boolean;
-  month: string;
   genres: ReleaseFacet[];
   types: ReleaseFacet[];
 }
 
 export interface ReleaseQuery {
-  month?: string;
   genre?: string;
   type?: ReleaseKind;
   page?: number;

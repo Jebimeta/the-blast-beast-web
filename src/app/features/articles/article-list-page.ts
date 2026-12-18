@@ -13,6 +13,9 @@ import { LatestTicker } from '../../layout/latest-ticker/latest-ticker';
 import { ArticleCard } from './article-card';
 import type { ArticleListData } from './article.resolvers';
 
+const DESCRIPTION =
+  'Todas las noticias de heavy metal: actualidad, lanzamientos, conciertos y entrevistas, ordenadas de la más reciente a la más antigua.';
+
 @Component({
   selector: 'app-article-list-page',
   imports: [RouterLink, ArticleCard, LatestTicker],
@@ -27,14 +30,8 @@ export class ArticleListPage {
   private readonly route = inject(ActivatedRoute);
   private readonly seo = inject(SeoService);
 
-  protected readonly title = computed(
-    () => this.list().category?.name ?? 'Todas las noticias',
-  );
-  protected readonly description = computed(
-    () =>
-      this.list().category?.description ??
-      'Archivo completo de noticias, lanzamientos, conciertos y entrevistas de The Blast Beast.',
-  );
+  protected readonly title = 'Todas las noticias';
+  protected readonly description = DESCRIPTION;
   protected readonly hasResults = computed(
     () => this.list().page.content.length > 0,
   );
@@ -42,20 +39,21 @@ export class ArticleListPage {
   protected readonly totalPages = computed(() =>
     Math.max(this.list().page.totalPages, 1),
   );
+  protected readonly pastLastPage = computed(
+    () =>
+      this.list().page.content.length === 0 &&
+      this.list().page.page > 0 &&
+      this.list().page.totalElements > 0,
+  );
 
   constructor() {
     effect(() => {
-      const category = this.list().category;
       const page = this.list().page.page;
-      const basePath = category ? `/categorias/${category.slug}` : '/articulos';
-      const path = page > 0 ? `${basePath}?page=${page}` : basePath;
-      const title = category
-        ? `${category.name} — The Blast Beast`
-        : 'Todas las noticias — The Blast Beast';
+      const path = page > 0 ? `/articulos?page=${page}` : '/articulos';
 
       this.seo.apply({
-        title,
-        description: this.description(),
+        title: 'Todas las noticias — The Blast Beast',
+        description: DESCRIPTION,
         path,
       });
 
@@ -67,23 +65,17 @@ export class ArticleListPage {
         this.seo.preloadImage({ href: firstThumb });
       }
 
-      if (category) {
-        this.seo.setFeed(
-          `/categorias/${category.slug}/feed.xml`,
-          `${category.name} — The Blast Beast`,
-        );
-        this.seo.applyBreadcrumbJsonLd([
-          { name: 'Inicio', path: '/' },
-          { name: category.name, path: basePath },
-        ]);
-      }
+      this.seo.applyBreadcrumbJsonLd([
+        { name: 'Inicio', path: '/' },
+        { name: 'Noticias', path: '/articulos' },
+      ]);
     });
   }
 
   protected goToPage(page: number): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { page },
+      queryParams: { page: page > 0 ? page : null },
       queryParamsHandling: 'merge',
     });
   }

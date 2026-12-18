@@ -21,35 +21,53 @@ Frontend del portal de noticias de heavy metal **The Blast Beast**.
 
 | Ruta | Contenido |
 |---|---|
-| `/` | Portada: destacados, secciones y últimas noticias |
-| `/articulos` | Archivo completo con orden fijo y 9 noticias por página |
-| `/categorias/:slug` | Sección con filtro por categoría |
+| `/` | Portada: destacados, accesos a Noticias, Lanzamientos y Agenda, y últimas noticias |
+| `/articulos` | Noticias: todos los artículos publicados, sin filtro por categoría, 9 por página |
+| `/lanzamientos` | Lanzamientos: tabla completa con filtros de género y tipo, paginación y calendario ICS |
 | `/articulos/:slug` | Detalle de la noticia |
 | `/bandas/:slug` | Banda y sus noticias, con 9 noticias por página |
+| `/agenda` | Agenda de conciertos con filtros por género, ciudad, banda y fecha |
 | `/buscar?q=` | Búsqueda full-text |
 | `/sobre` | Sobre el medio (prerenderizada) |
 | `/contacto` | Contacto de la redacción (prerenderizada) |
 | `/privacidad` | Política de privacidad (prerenderizada) |
+| `/aviso-legal` | Titular, condiciones de uso y propiedad intelectual (prerenderizada) |
 | `/admin/login` | Acceso a la redacción |
 | `/admin/articulos` | Listado de artículos con filtros y acciones |
 | `/admin/articulos/nuevo` | Editor de artículo nuevo |
 | `/admin/articulos/:id` | Editor con vista previa, autoguardado, clasificación manual, historial y difusión en redes |
-| `/admin/radar` | Radar de lanzamientos: CRUD editorial |
+| `/admin/radar` | Radar editorial de lanzamientos: CRUD (la vista pública es `/lanzamientos`) |
 | `/admin/agenda` | Sincronización con Ticketmaster, historial y curación de conciertos |
+| `/admin/contactos` | Contactos de prensa con búsqueda, filtro y descarga CSV/Excel |
 | `/admin/cuenta` | Cambio de contraseña del usuario autenticado |
 | `**` | 404 real (status HTTP en SSR) |
+
+Redirects heredados:
+
+| Ruta anterior | Destino |
+|---|---|
+| `/categorias/lanzamientos` | `/lanzamientos` (convierte `page` 0-based en `pagina` 1-based y descarta `mes`) |
+| Cualquier otra `/categorias/:slug` | `/articulos` conservando `page` y el resto de parámetros |
+| `/radar` | `/lanzamientos` |
+| `/categorias/*/feed.xml` | `/feed.xml` con `301` desde Caddy |
 
 Cada ruta pública resuelve sus datos con un `ResolveFn` y los entrega al componente mediante
 `withComponentInputBinding()`. Las páginas no piden datos en `ngOnInit`.
 
-La agenda de conciertos está implementada de punta a punta (sincronización con Ticketmaster,
-filtros y ficha de evento), pero de momento no se publica: no tiene rutas ni enlaces en el
-portal. Se activará más adelante.
+Noticias (`/articulos`) reúne todos los artículos publicados sin filtrar por categoría: las
+cuatro categorías base se conservan solo como etiquetas internas del editor y visuales en
+tarjetas y detalle. Sus tarjetas y el detalle ya no enlazan a `/categorias/*`.
 
-El **radar de lanzamientos** está implementado de punta a punta (API, CRUD editorial y
-página pública), pero de momento no se publica: no tiene ruta ni enlaces en el portal. Se
-activará más adelante. Los datos son editoriales: solo entran fechas confirmadas por la
-banda, el sello o la promotora; no hay sincronización automática con MusicBrainz.
+La **agenda de conciertos** (`/agenda`) está publicada con filtros por género, ciudad, banda
+y fecha. La sincronización con Ticketmaster es opcional: sin `TICKETMASTER_API_KEY` la API
+mantiene los conciertos demo del perfil `dev` y el panel `/admin/agenda` permite gestionarlos.
+
+La sección **Lanzamientos** (`/lanzamientos`) publica la tabla completa del radar editorial:
+fecha, artista, título (con badge de destacado y notas), tipo, género, sello y enlace de
+escucha. Incluye filtros por género y formato, paginación de 20 en 20, enlace al calendario
+`.ics`, scroll horizontal accesible y estados vacío y fuera de rango. Los datos son
+editoriales: solo entran fechas confirmadas por la banda, el sello o la promotora; no hay
+sincronización automática con MusicBrainz.
 
 El detalle de artículo incluye una barra de progreso de lectura y las transiciones entre
 páginas usan la View Transitions API, desactivadas con `prefers-reduced-motion`. El 404
@@ -86,9 +104,10 @@ npm run serve:ssr:the-blast-beast-web
 ```
 
 El servidor SSR escucha en `PORT` (4000 por defecto) y renderiza cada ruta por petición:
-el contenido cambia con cada publicación. La excepción son `/sobre`, `/contacto` y
-`/privacidad`, que se prerenderizan en build (`RenderMode.Prerender`) porque no dependen de
-la API. El resto sigue en `RenderMode.Server` y el panel en `RenderMode.Client`.
+el contenido cambia con cada publicación. La excepción son `/sobre`, `/contacto`,
+`/privacidad` y `/aviso-legal`, que se prerenderizan en build (`RenderMode.Prerender`)
+porque no dependen de la API. El resto sigue en `RenderMode.Server`, incluida la agenda
+(`/agenda`), y el panel en `RenderMode.Client`.
 
 | Variable | Uso |
 |---|---|
@@ -98,7 +117,7 @@ la API. El resto sigue en `RenderMode.Server` y el panel en `RenderMode.Client`.
 | `PORT` | Puerto del servidor Express |
 
 `SITE_BASE_URL` también se usa en **tiempo de build** para el canonical y Open Graph de las
-tres páginas prerenderizadas. El `Dockerfile` acepta `ARG SITE_BASE_URL` y Compose lo pasa
+cuatro páginas prerenderizadas. El `Dockerfile` acepta `ARG SITE_BASE_URL` y Compose lo pasa
 como build arg; en producción debe apuntar al dominio real antes de construir la imagen.
 La workflow de CI lo recibe de la variable de repositorio `SITE_BASE_URL` (por defecto
 `https://theblastbeast.com`).
@@ -115,18 +134,32 @@ con `docker compose up -d --build` y queda en http://localhost:8088.
 ## SEO
 
 `SeoService` gestiona por ruta `<title>`, `description`, canonical, Open Graph, Twitter Card
-y JSON-LD. Las páginas de error, la búsqueda y los 404/410 llevan `noindex,follow` y no
-publican canonical. Los listados paginados conservan `?page=N` en el canonical.
+y JSON-LD. La búsqueda, la agenda filtrada y los 404/410 llevan `noindex,follow` y no
+publican canonical.
+
+- Noticias (`/articulos`): título «Todas las noticias — The Blast Beast», canonical
+  `/articulos` en la página 0 y `/articulos?page=N` en el resto.
+- Lanzamientos (`/lanzamientos`): título «Lanzamientos de heavy metal — The Blast Beast» y
+  canonical con `genero`, `tipo` y `pagina` (1-based) solo cuando están presentes.
+- Agenda (`/agenda`): canonical solo sin filtros; con filtros de género, ciudad, banda o
+  fecha sale con `noindex,follow`.
+- Detalle de artículo: canonical propio; las páginas fuera de rango muestran un estado
+  específico y un botón para volver a la primera página.
 
 JSON-LD:
 
 - Portada: `WebSite` + `Organization` con `SearchAction` a `/buscar?q=`.
 - Detalle de artículo: `NewsArticle` con autor, sección, fechas e imagen.
-- Detalle, categoría y banda: `BreadcrumbList`.
+- Noticias (`/articulos`): `BreadcrumbList` Inicio → Noticias.
+- Detalle de artículo: `BreadcrumbList` Inicio → Noticias → titular.
+- Lanzamientos (`/lanzamientos`): `BreadcrumbList` Inicio → Lanzamientos + `ItemList` de la página.
+- Agenda (`/agenda`): `BreadcrumbList` Inicio → Agenda + `ItemList` con los conciertos de la
+  página enlazados a `/agenda#slug`; no hay ficha de detalle ni JSON-LD `Event`.
+- Banda: `BreadcrumbList`.
 
-El `<head>` declara `/feed.xml` como feed global; las páginas de categoría añaden su propio
-`/categorias/{slug}/feed.xml`. El sitemap, robots y feeds los genera la API y Caddy los
-publica en la raíz del dominio.
+El `<head>` declara únicamente `/feed.xml` como feed global. El sitemap, robots y feed los
+genera la API y Caddy los publica en la raíz del dominio; los antiguos
+`/categorias/{slug}/feed.xml` responden `301` a `/feed.xml`.
 
 Los estados 404 y 410 se devuelven de verdad en SSR con `RESPONSE_INIT`, no solo en el HTML.
 
@@ -142,31 +175,31 @@ npm run e2e
 npm run lighthouse
 ```
 
-**Unitarios** (17 ficheros, 50 tests): portada con contenido, estado vacío y fallback al
+**Unitarios** (18 ficheros, 56 tests): portada con contenido, estado vacío y fallback al
 artículo más reciente, shell de la aplicación, pie con enlaces sociales, cinta de última
-hora, botón de volver arriba, progreso de lectura, utilidades y página del radar
-(conservadas para su futura publicación), 404 con buscador y noticia aleatoria, resolver del
-listado (filtro por categoría en todas las secciones), agenda editorial con sincronización y
-curación, `SeoService`
-(canonical, `noindex`, JSON-LD de artículo, evento e `ItemList`, migas y enlace de feed),
-interceptor de autenticación (Bearer solo en endpoints privados) y formulario de cambio de
-contraseña.
+hora, botón de volver arriba, progreso de lectura, listado de Noticias sin filtro por
+categoría, Lanzamientos (utilidades, resolver y página con tabla, filtros, paginación y
+estados), 404 con buscador y noticia aleatoria, resolución de banda, agenda editorial con
+sincronización y curación, contactos de prensa, `NameListInput`, `SeoService` (canonical,
+`noindex`, JSON-LD de artículo, `ItemList` de agenda y Lanzamientos, migas y enlace de feed),
+interceptor de autenticación (Bearer solo en endpoints privados) y cambio de contraseña.
 
 **E2E** (Playwright, 32 tests) sobre Caddy + SSR + API + PostgreSQL en
 `http://localhost:8088`:
 
 | Spec | Tests | Contenido |
 |---|---|---|
-| `e2e/public.spec.ts` | 13 | Portada, cinta en portada y secciones, volver arriba, detalle, archivo, sección Noticias por categoría, radar oculto (404), búsqueda, agenda, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed |
-| `e2e/admin.spec.ts` | 6 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar, filtros, contactos de prensa y agenda editorial |
-| `e2e/a11y.spec.ts` | 13 | axe WCAG 2.1 AA: un test por página pública (incluidas Noticias y agenda) y panel autenticado |
+| `e2e/public.spec.ts` | 14 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, redirects heredados y página fuera de rango, Lanzamientos (tabla, filtros, estados, ICS), búsqueda, agenda, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global y `301` de feeds legados |
+| `e2e/admin.spec.ts` | 6 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa y agenda editorial |
+| `e2e/a11y.spec.ts` | 12 | axe WCAG 2.1 AA: 11 páginas públicas (incluidas Noticias y Lanzamientos) y el login + panel autenticado |
 
 **Accesibilidad**: `@axe-core/playwright` con `wcag2a`, `wcag2aa`, `wcag21a` y `wcag21aa`.
 Criterio: cero violaciones.
 
-**Lighthouse** (`lighthouserc.cjs`): móvil, 4 URLs y 5 pasadas por URL con mediana. Umbrales
-0,90 rendimiento, 0,95 accesibilidad, 0,90 buenas prácticas y 0,95 SEO. Informes en
-`reports/lighthouse/`.
+**Lighthouse** (`lighthouserc.cjs`): móvil, 4 URLs (portada, Noticias, detalle y `/sobre`) y
+5 pasadas por URL con mediana. Umbrales 0,90 rendimiento, 0,95 accesibilidad, 0,90 buenas
+prácticas y 0,95 SEO. Informes en `reports/lighthouse/`. Las últimas cifras medidas son
+anteriores a la reorganización del portal; queda pendiente repetirlo.
 
 | Variable | Uso |
 |---|---|
@@ -193,16 +226,16 @@ src/app/
 │   ├── api/           # modelos, ArticleApiService, AdminApiService, AuthService, problem.ts
 │   ├── auth/          # guard e interceptor
 │   ├── seo/           # SeoService y SITE_URL
-│   ├── category-store.ts
 │   └── format.ts
 ├── features/
-│   ├── admin/         # login, layout, artículos, editor, radar, agenda y contactos
-│   ├── home/          # portada + resolver
-│   ├── articles/      # tarjeta, listado, detalle, resolvers
-│   ├── radar/         # radar de lanzamientos + utilidades y resolver
+│   ├── admin/         # login, layout, artículos, editor, radar, agenda, contactos y cuenta
+│   ├── agenda/        # agenda pública + resolver
+│   ├── articles/      # tarjeta, Noticias, detalle, resolvers
 │   ├── bands/         # ficha de banda + resolver
+│   ├── home/          # portada + resolver
+│   ├── releases/      # Lanzamientos: tabla, utilidades y resolver
 │   ├── search/        # búsqueda + resolver
-│   ├── static/        # sobre, contacto y privacidad
+│   ├── static/        # sobre, contacto, privacidad y aviso legal
 │   └── not-found/
 ├── layout/            # header, footer, cinta, volver arriba, progreso de lectura
 ├── app.config.ts      # providers de navegador
@@ -222,9 +255,9 @@ src/app/
 ## Roadmap
 
 - [x] **M0** Fundaciones: Angular 22 + SSR, Tailwind, layout, integración con la API
-- [x] **M1** Lectura: portada, archivo, secciones, detalle, bandas, búsqueda y SEO
+- [x] **M1** Lectura: portada, Noticias, Lanzamientos, Agenda, detalle, bandas, búsqueda y SEO
 - [x] **M2** Redacción: login, editor Markdown con autoguardado, clasificación manual y portada por artículo
-- [x] **M3** SEO avanzado: sitemap, robots, RSS, JSON-LD y prerender selectivo
+- [x] **M3** SEO avanzado: sitemap, robots, RSS global, JSON-LD y prerender selectivo
 - [x] **M4** Calidad: e2e, accesibilidad, presupuesto de rendimiento
 - [ ] **M5** Producción: la imagen se publica en GHCR y se sirve detrás de Caddy con TLS;
   el despliegue real queda pendiente del VPS y el dominio

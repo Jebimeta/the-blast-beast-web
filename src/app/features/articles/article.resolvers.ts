@@ -1,12 +1,11 @@
 import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, ResolveFn } from '@angular/router';
-import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { ArticleApiService } from '../../core/api/article-api.service';
 import type {
   ArticleDetail,
   ArticlePage,
   ArticleSummary,
-  CategoryResponse,
 } from '../../core/api/article.models';
 import { emptyArticlePage } from '../home/home.resolver';
 
@@ -14,8 +13,6 @@ const PAGE_SIZE = 9;
 
 export interface ArticleListData {
   page: ArticlePage;
-  categories: CategoryResponse[];
-  category: CategoryResponse | null;
 }
 
 export interface ArticleDetailData {
@@ -58,27 +55,18 @@ export const articleListResolver: ResolveFn<ArticleListData> = (
   route: ActivatedRouteSnapshot,
 ) => {
   const api = inject(ArticleApiService);
-  const categorySlug = route.paramMap.get('slug') ?? undefined;
   const page = parsePage(route.queryParamMap.get('page'));
 
-  return forkJoin({
-    page: api
-      .listArticles({
-        category: categorySlug,
-        page,
-        size: PAGE_SIZE,
-        sort: 'latest',
-      })
-      .pipe(catchError(() => of(emptyArticlePage))),
-    categories: api.listCategories().pipe(catchError(() => of([]))),
-  }).pipe(
-    map(({ page: articlePage, categories }) => ({
-      page: articlePage,
-      categories,
-      category:
-        categories.find((category) => category.slug === categorySlug) ?? null,
-    })),
-  );
+  return api
+    .listArticles({
+      page,
+      size: PAGE_SIZE,
+      sort: 'latest',
+    })
+    .pipe(
+      map((articlePage) => ({ page: articlePage })),
+      catchError(() => of({ page: emptyArticlePage })),
+    );
 };
 
 export const articleDetailResolver: ResolveFn<ArticleDetailData> = (

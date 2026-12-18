@@ -28,7 +28,6 @@ const ARTICLE_JSON_LD_ID = 'article-jsonld';
 const BREADCRUMB_JSON_LD_ID = 'breadcrumb-jsonld';
 const SITE_JSON_LD_ID = 'site-jsonld';
 const ITEM_LIST_JSON_LD_ID = 'itemlist-jsonld';
-const FEED_LINK_SELECTOR = 'link[data-page-feed]';
 const DEFAULT_OG_IMAGE_PATH = '/og-default.jpg';
 const DEFAULT_OG_IMAGE_ALT = 'The Blast Beast — Noticias de heavy metal';
 const DEFAULT_OG_IMAGE_WIDTH = '1200';
@@ -52,7 +51,6 @@ export class SeoService {
     const imageAlt = data.imageAlt ?? DEFAULT_OG_IMAGE_ALT;
 
     this.clearJsonLd();
-    this.clearFeed();
     this.title.setTitle(data.title);
     this.setMeta('name', 'description', data.description);
     this.setMeta('property', 'og:site_name', 'The Blast Beast');
@@ -165,7 +163,7 @@ export class SeoService {
           url: `${site}/`,
           name: 'The Blast Beast',
           description:
-            'Noticias de heavy metal, lanzamientos, conciertos y entrevistas.',
+            'Noticias de heavy metal, lanzamientos y agenda de conciertos.',
           inLanguage: 'es-ES',
           publisher: { '@id': `${site}/#organization` },
           potentialAction: {
@@ -201,7 +199,7 @@ export class SeoService {
     });
   }
 
-  /** Listado de conciertos de la página actual de la agenda. */
+  /** Listado de elementos de la página actual (conciertos de la agenda o lanzamientos). */
   applyItemListJsonLd(data: {
     name: string;
     items: { name: string; path: string }[];
@@ -265,23 +263,6 @@ export class SeoService {
     }
   }
 
-  /** Declara el feed RSS de la página actual sin duplicar el global. */
-  setFeed(path: string, title: string): void {
-    let link =
-      this.document.head.querySelector<HTMLLinkElement>(FEED_LINK_SELECTOR);
-
-    if (!link) {
-      link = this.document.createElement('link');
-      link.rel = 'alternate';
-      link.type = 'application/rss+xml';
-      link.setAttribute('data-page-feed', '');
-      this.document.head.appendChild(link);
-    }
-
-    link.title = title;
-    link.href = `${this.siteUrl}${path}`;
-  }
-
   private absoluteUrl(value: string): string {
     if (/^https?:\/\//i.test(value)) {
       return value;
@@ -326,9 +307,5 @@ export class SeoService {
       .querySelectorAll('script[data-seo-jsonld]')
       .forEach((script) => script.remove());
     this.document.getElementById('page-jsonld')?.remove();
-  }
-
-  private clearFeed(): void {
-    this.document.head.querySelector(FEED_LINK_SELECTOR)?.remove();
   }
 }
