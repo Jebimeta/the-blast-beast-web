@@ -149,7 +149,7 @@ publican canonical.
   `/articulos` en la página 0 y `/articulos?page=N` en el resto.
 - Lanzamientos (`/lanzamientos`): título «Lanzamientos de heavy metal — The Blast Beast» y
   canonical con `genero`, `tipo` y `pagina` (1-based) solo cuando están presentes. Con filtro
-  de género, el título usa la etiqueta canónica del catálogo.
+  de género, la descripción SEO usa la etiqueta canónica del catálogo.
 - Agenda (`/agenda`): canonical solo sin filtros; con filtros de género, ciudad, banda o
   fecha sale con `noindex,follow`.
 - Detalle de artículo: canonical propio; las páginas fuera de rango muestran un estado
