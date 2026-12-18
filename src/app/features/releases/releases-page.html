@@ -63,8 +63,8 @@
   </section>
 
   <section class="shell py-8 sm:py-10">
-    @if (genres().length || types().length || hasFilters()) {
-      <div class="flex flex-col gap-5 border-b border-line pb-6">
+    @if (genres().length || hasFilters()) {
+      <div class="border-b border-line pb-6">
         @if (genres().length) {
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
             <label
@@ -86,47 +86,6 @@
                 </option>
               }
             </select>
-          </div>
-        }
-
-        @if (types().length) {
-          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-            <p
-              class="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
-            >
-              Formato
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                type="button"
-                class="rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition"
-                [class]="
-                  activeType() === null
-                    ? 'border-blood bg-blood/10 text-bone'
-                    : 'border-line text-muted hover:border-muted hover:text-bone'
-                "
-                [attr.aria-pressed]="activeType() === null"
-                (click)="filterType(null)"
-              >
-                Todos
-              </button>
-              @for (type of types(); track type.value) {
-                <button
-                  type="button"
-                  class="rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition"
-                  [class]="
-                    activeType() === type.value
-                      ? 'border-blood bg-blood/10 text-bone'
-                      : 'border-line text-muted hover:border-muted hover:text-bone'
-                  "
-                  [attr.aria-pressed]="activeType() === type.value"
-                  (click)="selectType(type.value)"
-                >
-                  {{ type.label }}
-                  <span class="text-muted">{{ type.count }}</span>
-                </button>
-              }
-            </div>
           </div>
         }
       </div>
@@ -277,8 +236,7 @@
             No hay lanzamientos con estos filtros
           </p>
           <p class="mt-2 max-w-xl text-sm text-muted">
-            Prueba con otro género o formato, o quita los filtros para ver el
-            radar completo.
+            Prueba con otro género o quita los filtros para ver el radar completo.
           </p>
           <div class="mt-5 flex flex-wrap gap-3">
             <button

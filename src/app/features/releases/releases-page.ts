@@ -8,13 +8,11 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import type { ArticleSummary } from '../../core/api/article.models';
-import type { ReleaseKind } from '../../core/api/release.models';
 import { SeoService } from '../../core/seo/seo.service';
 import { LatestTicker } from '../../layout/latest-ticker/latest-ticker';
 import {
   RELEASE_GENRES,
   formatReleaseDate,
-  isReleaseKind,
   releaseGenreLabel,
   releaseTypeLabel,
 } from './release.utils';
@@ -36,17 +34,13 @@ export class ReleasesPage {
   protected readonly page = computed(() => this.data().page);
   protected readonly releases = computed(() => this.page().content);
   protected readonly genres = computed(() => this.page().genres);
-  protected readonly types = computed(() => this.page().types);
   protected readonly total = computed(() => this.page().totalElements);
   protected readonly activeGenre = computed(() => this.data().genre);
-  protected readonly activeType = computed(() => this.data().type);
   protected readonly pageNumber = computed(() => this.page().page + 1);
   protected readonly totalPages = computed(() =>
     Math.max(this.page().totalPages, 1),
   );
-  protected readonly hasFilters = computed(
-    () => this.activeGenre() !== null || this.activeType() !== null,
-  );
+  protected readonly hasFilters = computed(() => this.activeGenre() !== null);
   protected readonly pastLastPage = computed(
     () =>
       this.releases().length === 0 &&
@@ -63,23 +57,14 @@ export class ReleasesPage {
     effect(() => {
       const page = this.page();
       const genre = this.activeGenre();
-      const type = this.activeType();
       const total = this.total();
 
       const genreLabel = genre ? releaseGenreLabel(genre) : null;
-      const typeLabel = type
-        ? (page.types.find((facet) => facet.value === type)?.label ??
-          releaseTypeLabel(type))
-        : null;
-      const filters = [genreLabel, typeLabel].filter(Boolean).join(' · ');
       const pageSuffix = page.page > 0 ? ` (página ${page.page + 1})` : '';
 
       const query = new URLSearchParams();
       if (genre) {
         query.set('genero', genre);
-      }
-      if (type) {
-        query.set('tipo', type);
       }
       if (page.page > 0) {
         query.set('pagina', String(page.page + 1));
@@ -90,7 +75,7 @@ export class ReleasesPage {
       this.seo.apply({
         title: `Lanzamientos de heavy metal${pageSuffix} — The Blast Beast`,
         description: `Discos, EPs, singles y directos confirmados: ${total} lanzamientos ordenados por fecha${
-          filters ? ` (${filters})` : ''
+          genreLabel ? ` (${genreLabel})` : ''
         }.`,
         path,
       });
@@ -111,7 +96,7 @@ export class ReleasesPage {
   }
 
   protected filterGenre(genre: string | null): void {
-    this.navigate(genre, this.activeType(), 0);
+    this.navigate(genre, 0);
   }
 
   protected onGenreChange(event: Event): void {
@@ -119,31 +104,18 @@ export class ReleasesPage {
     this.filterGenre(value || null);
   }
 
-  protected filterType(type: ReleaseKind | null): void {
-    this.navigate(this.activeGenre(), type, 0);
-  }
-
-  protected selectType(value: string): void {
-    this.filterType(isReleaseKind(value) ? value : null);
-  }
-
   protected goToPage(page: number): void {
-    this.navigate(this.activeGenre(), this.activeType(), page);
+    this.navigate(this.activeGenre(), page);
   }
 
   protected clearFilters(): void {
-    this.navigate(null, null, 0);
+    this.navigate(null, 0);
   }
 
-  private navigate(
-    genre: string | null,
-    type: ReleaseKind | null,
-    page: number,
-  ): void {
+  private navigate(genre: string | null, page: number): void {
     void this.router.navigate(['/lanzamientos'], {
       queryParams: {
         genero: genre,
-        tipo: type,
         pagina: page > 0 ? page + 1 : null,
       },
     });

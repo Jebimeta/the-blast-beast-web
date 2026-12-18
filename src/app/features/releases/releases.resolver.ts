@@ -2,15 +2,13 @@ import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, ResolveFn } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { ReleaseApiService } from '../../core/api/release-api.service';
-import type { ReleaseKind, ReleasePage } from '../../core/api/release.models';
-import { isReleaseKind } from './release.utils';
+import type { ReleasePage } from '../../core/api/release.models';
 
 export const RELEASES_PAGE_SIZE = 20;
 
 export interface ReleasesData {
   page: ReleasePage;
   genre: string | null;
-  type: ReleaseKind | null;
 }
 
 function parseFilter(value: string | null): string | null {
@@ -44,19 +42,16 @@ export const releasesResolver: ResolveFn<ReleasesData> = (
   const api = inject(ReleaseApiService);
   const params = route.queryParamMap;
   const genre = parseFilter(params.get('genero'));
-  const requestedType = params.get('tipo');
-  const type = isReleaseKind(requestedType) ? requestedType : null;
   const page = parsePageNumber(params.get('pagina'));
 
   return api
     .listReleases({
       genre: genre ?? undefined,
-      type: type ?? undefined,
       page,
       size: RELEASES_PAGE_SIZE,
     })
     .pipe(
-      map((releasePage) => ({ page: releasePage, genre, type })),
-      catchError(() => of({ page: emptyReleasePage(), genre, type })),
+      map((releasePage) => ({ page: releasePage, genre })),
+      catchError(() => of({ page: emptyReleasePage(), genre })),
     );
 };

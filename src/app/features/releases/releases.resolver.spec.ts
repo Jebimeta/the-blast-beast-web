@@ -58,7 +58,7 @@ describe('releasesResolver', () => {
 
   afterEach(() => http.verify());
 
-  it('pide el listado completo con filtros y página 1-based convertida a 0-based', async () => {
+  it('pide el listado completo con filtro de género, ignora tipo y convierte la página 1-based a 0-based', async () => {
     const result = firstValueFrom(
       TestBed.runInInjectionContext(() =>
         releasesResolver(
@@ -73,7 +73,7 @@ describe('releasesResolver', () => {
         candidate.url === `${API}/api/v1/releases`,
     );
     expect(request.request.params.get('genre')).toBe('thrash-metal');
-    expect(request.request.params.get('type')).toBe('album');
+    expect(request.request.params.has('type')).toBe(false);
     expect(request.request.params.get('page')).toBe('1');
     expect(request.request.params.get('size')).toBe(String(RELEASES_PAGE_SIZE));
     expect(request.request.params.has('month')).toBe(false);
@@ -81,8 +81,8 @@ describe('releasesResolver', () => {
 
     const data = await result;
     expect(data.genre).toBe('thrash-metal');
-    expect(data.type).toBe('album');
     expect(data.page.page).toBe(1);
+    expect(data).not.toHaveProperty('type');
   });
 
   it('ignora filtros vacíos o inválidos y páginas fuera de rango', async () => {
@@ -105,7 +105,6 @@ describe('releasesResolver', () => {
 
     const data = await result;
     expect(data.genre).toBeNull();
-    expect(data.type).toBeNull();
     expect(data.page).toEqual(emptyPage);
   });
 
@@ -124,7 +123,6 @@ describe('releasesResolver', () => {
     const data = await result;
     expect(data.page).toEqual(emptyPage);
     expect(data.genre).toBeNull();
-    expect(data.type).toBeNull();
   });
 
   it('normaliza el número de página de la URL', () => {

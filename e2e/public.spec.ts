@@ -331,16 +331,26 @@ test.describe('Portal público', () => {
       'GrindCore',
     ]);
 
+    // El formato se conserva en la tabla, no como filtro de chips.
+    await expect(page.getByText('Formato', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Álbum/ })).toHaveCount(0);
+
     await genreSelect.selectOption({ label: 'Thrash Metal' });
     await expect(page).toHaveURL(/\/lanzamientos\?genero=thrash-metal$/);
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('The Forge of Fury');
     await expect(genreSelect).toHaveValue('thrash-metal');
 
-    await page.getByRole('button', { name: /^Single/ }).click();
-    await expect(page).toHaveURL(
-      /\/lanzamientos\?genero=thrash-metal&tipo=single$/,
-    );
+    await genreSelect.selectOption({ label: 'Metal Progresivo' });
+    await expect(page).toHaveURL(/\/lanzamientos\?genero=metal-progresivo$/);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('The Last Will and Testament');
+    await expect(rows.first()).toContainText('Álbum');
+    await expect(rows.first()).toContainText('Destacado');
+
+    await genreSelect.selectOption({ label: 'Black Metal' });
+    await expect(page).toHaveURL(/\/lanzamientos\?genero=black-metal$/);
+    await expect(rows).toHaveCount(0);
     await expect(
       page.getByText('No hay lanzamientos con estos filtros'),
     ).toBeVisible();
@@ -349,19 +359,6 @@ test.describe('Portal público', () => {
     expect(await rows.count()).toBeGreaterThanOrEqual(7);
     await expect(genreSelect).toHaveValue('');
     await expect(genreSelect.locator('option:checked')).toHaveText('Todos');
-
-    await genreSelect.selectOption({ label: 'Metal Progresivo' });
-    await expect(page).toHaveURL(/\/lanzamientos\?genero=metal-progresivo$/);
-    await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toContainText('The Last Will and Testament');
-    await expect(rows.first()).toContainText('Destacado');
-
-    await page.getByRole('button', { name: /^Álbum/ }).click();
-    await expect(page).toHaveURL(
-      /\/lanzamientos\?genero=metal-progresivo&tipo=album$/,
-    );
-    await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toContainText('The Last Will and Testament');
 
     // Una página fuera de rango ofrece volver al principio.
     await page.goto('/lanzamientos?pagina=2');

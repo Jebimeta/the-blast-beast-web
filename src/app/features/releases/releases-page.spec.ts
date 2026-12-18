@@ -78,7 +78,6 @@ const page: ReleasePage = {
 const data: ReleasesData = {
   page,
   genre: null,
-  type: null,
 };
 
 function textOf(fixture: { nativeElement: HTMLElement }): string {
@@ -183,6 +182,8 @@ describe('ReleasesPage', () => {
     expect(
       fixture.nativeElement.querySelector('tbody').textContent,
     ).toContain('Álbum');
+    expect(text).not.toContain('Formato');
+    expect(fixture.nativeElement.querySelectorAll('button')).toHaveLength(0);
   });
 
   it('ofrece un desplegable de género con Todos por defecto y los 16 géneros', () => {
@@ -204,12 +205,11 @@ describe('ReleasesPage', () => {
     ).toBe('Género');
   });
 
-  it('navega al filtrar por género o formato y reinicia la página', () => {
+  it('navega al filtrar por género y reinicia la página', () => {
     const fixture = TestBed.createComponent(ReleasesPage);
     fixture.componentRef.setInput('data', {
       page: { ...page, page: 1, first: false, totalPages: 2 },
       genre: null,
-      type: 'album',
     } satisfies ReleasesData);
     fixture.componentRef.setInput('ticker', []);
     fixture.detectChanges();
@@ -218,27 +218,21 @@ describe('ReleasesPage', () => {
     select.value = 'thrash-metal';
     select.dispatchEvent(new Event('change'));
     expect(navigate).toHaveBeenCalledWith(['/lanzamientos'], {
-      queryParams: { genero: 'thrash-metal', tipo: 'album', pagina: null },
+      queryParams: { genero: 'thrash-metal', pagina: null },
     });
 
     select.value = '';
     select.dispatchEvent(new Event('change'));
     expect(navigate).toHaveBeenCalledWith(['/lanzamientos'], {
-      queryParams: { genero: null, tipo: 'album', pagina: null },
-    });
-
-    findButton(fixture, 'Single').click();
-    expect(navigate).toHaveBeenCalledWith(['/lanzamientos'], {
-      queryParams: { genero: null, tipo: 'single', pagina: null },
+      queryParams: { genero: null, pagina: null },
     });
   });
 
-  it('pagina conservando los filtros activos', () => {
+  it('pagina conservando el filtro de género activo', () => {
     const fixture = TestBed.createComponent(ReleasesPage);
     fixture.componentRef.setInput('data', {
       page: { ...page, totalPages: 2, first: true, last: false },
       genre: 'thrash-metal',
-      type: 'album',
     } satisfies ReleasesData);
     fixture.componentRef.setInput('ticker', []);
     fixture.detectChanges();
@@ -252,13 +246,12 @@ describe('ReleasesPage', () => {
     expect(navigate).toHaveBeenCalledWith(['/lanzamientos'], {
       queryParams: {
         genero: 'thrash-metal',
-        tipo: 'album',
         pagina: 2,
       },
     });
   });
 
-  it('vuelve a la página anterior conservando filtros', () => {
+  it('vuelve a la página anterior conservando el filtro de género', () => {
     const fixture = TestBed.createComponent(ReleasesPage);
     fixture.componentRef.setInput('data', {
       page: {
@@ -270,7 +263,6 @@ describe('ReleasesPage', () => {
         content: [release(4, 'live-after-death', 'Live After Death')],
       },
       genre: 'heavy-metal',
-      type: 'album',
     } satisfies ReleasesData);
     fixture.componentRef.setInput('ticker', []);
     fixture.detectChanges();
@@ -284,13 +276,12 @@ describe('ReleasesPage', () => {
     expect(navigate).toHaveBeenCalledWith(['/lanzamientos'], {
       queryParams: {
         genero: 'heavy-metal',
-        tipo: 'album',
         pagina: null,
       },
     });
   });
 
-  it('ofrece quitar filtros cuando la combinación no tiene resultados', () => {
+  it('ofrece quitar filtros cuando el género no tiene resultados', () => {
     const fixture = TestBed.createComponent(ReleasesPage);
     fixture.componentRef.setInput('data', {
       page: {
@@ -299,8 +290,7 @@ describe('ReleasesPage', () => {
         totalElements: 0,
         totalPages: 0,
       },
-      genre: 'thrash-metal',
-      type: 'single',
+      genre: 'black-metal',
     } satisfies ReleasesData);
     fixture.componentRef.setInput('ticker', []);
     fixture.detectChanges();
@@ -308,7 +298,7 @@ describe('ReleasesPage', () => {
     expect(textOf(fixture)).toContain('No hay lanzamientos con estos filtros');
     findButton(fixture, 'Quitar filtros').click();
     expect(navigate).toHaveBeenCalledWith(['/lanzamientos'], {
-      queryParams: { genero: null, tipo: null, pagina: null },
+      queryParams: { genero: null, pagina: null },
     });
   });
 
@@ -317,7 +307,6 @@ describe('ReleasesPage', () => {
     fixture.componentRef.setInput('data', {
       page: { ...page, content: [], totalElements: 0, totalPages: 0 },
       genre: null,
-      type: null,
     } satisfies ReleasesData);
     fixture.componentRef.setInput('ticker', []);
     fixture.detectChanges();
@@ -332,7 +321,6 @@ describe('ReleasesPage', () => {
     fixture.componentRef.setInput('data', {
       page: { ...page, page: 3, content: [], totalElements: 3, totalPages: 1 },
       genre: null,
-      type: null,
     } satisfies ReleasesData);
     fixture.componentRef.setInput('ticker', []);
     fixture.detectChanges();
@@ -340,7 +328,7 @@ describe('ReleasesPage', () => {
     expect(textOf(fixture)).toContain('Esta página no tiene lanzamientos');
     findButton(fixture, 'Volver a la primera página').click();
     expect(navigate).toHaveBeenCalledWith(['/lanzamientos'], {
-      queryParams: { genero: null, tipo: null, pagina: null },
+      queryParams: { genero: null, pagina: null },
     });
   });
 });
