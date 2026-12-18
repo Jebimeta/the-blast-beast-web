@@ -18,7 +18,9 @@ import type {
 import { problemMessage } from '../../../core/api/problem';
 import { scrollToAdminForm } from '../scroll-to-admin-form';
 import {
+  RELEASE_GENRES,
   RELEASE_TYPES,
+  findReleaseGenre,
   formatReleaseDate,
   releaseTypeLabel,
 } from '../../releases/release.utils';
@@ -44,6 +46,7 @@ export class AdminReleasePage implements OnInit {
   protected readonly editingId = signal<number | null>(null);
 
   protected readonly releaseTypes = RELEASE_TYPES;
+  protected readonly releaseGenres = RELEASE_GENRES;
   protected readonly typeLabel = releaseTypeLabel;
   protected readonly fullDate = formatReleaseDate;
 
@@ -107,7 +110,7 @@ export class AdminReleasePage implements OnInit {
       bandId: release.bandId ?? null,
       type: release.type,
       releaseDate: release.releaseDate,
-      genre: release.genre ?? '',
+      genre: findReleaseGenre(release.genre)?.label ?? '',
       label: release.label ?? '',
       listenUrl: release.listenUrl ?? '',
       notes: release.notes ?? '',

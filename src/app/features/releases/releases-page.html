@@ -67,42 +67,25 @@
       <div class="flex flex-col gap-5 border-b border-line pb-6">
         @if (genres().length) {
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-            <p
+            <label
+              for="releases-genre"
               class="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
             >
               Género
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                type="button"
-                class="rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition"
-                [class]="
-                  activeGenre() === null
-                    ? 'border-blood bg-blood/10 text-bone'
-                    : 'border-line text-muted hover:border-muted hover:text-bone'
-                "
-                [attr.aria-pressed]="activeGenre() === null"
-                (click)="filterGenre(null)"
-              >
-                Todos
-              </button>
-              @for (genre of genres(); track genre.value) {
-                <button
-                  type="button"
-                  class="rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition"
-                  [class]="
-                    activeGenre() === genre.value
-                      ? 'border-blood bg-blood/10 text-bone'
-                      : 'border-line text-muted hover:border-muted hover:text-bone'
-                  "
-                  [attr.aria-pressed]="activeGenre() === genre.value"
-                  (click)="filterGenre(genre.value)"
-                >
+            </label>
+            <select
+              id="releases-genre"
+              name="genero"
+              class="w-full rounded-md border border-line bg-ink px-3 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-bone outline-none transition focus:border-blood sm:w-auto sm:min-w-56"
+              (change)="onGenreChange($event)"
+            >
+              <option value="" [selected]="activeGenre() === null">Todos</option>
+              @for (genre of releaseGenres; track genre.value) {
+                <option [value]="genre.value" [selected]="activeGenre() === genre.value">
                   {{ genre.label }}
-                  <span class="text-muted">{{ genre.count }}</span>
-                </button>
+                </option>
               }
-            </div>
+            </select>
           </div>
         }
 

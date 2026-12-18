@@ -23,13 +23,33 @@ function release(
     band: { id: 1, slug: 'metallica', name: 'Metallica' },
     type: 'album',
     releaseDate: `2026-11-0${id}`,
-    genre: 'Thrash metal',
+    genre: 'Thrash Metal',
     label: 'Blackened Recordings',
     listenUrl,
     notes: `Nota de ${title}`,
     featured,
   };
 }
+
+const GENRE_OPTIONS = [
+  'Todos',
+  'Heavy Metal',
+  'Hard Rock',
+  'Power Metal',
+  'Metal Progresivo',
+  'Metal Sinfónico',
+  'Thrash Metal',
+  'Death Metal',
+  'Black Metal',
+  'Doom Metal',
+  'Groove Metal',
+  'Nu Metal',
+  'MetalCore',
+  'Metal Industrial',
+  'Folk Metal',
+  'Metal Gótico',
+  'GrindCore',
+];
 
 const releases: ReleaseSummary[] = [
   release(1, 'the-forge-of-fury', 'The Forge of Fury', true),
@@ -46,8 +66,8 @@ const page: ReleasePage = {
   first: true,
   last: true,
   genres: [
-    { value: 'thrash-metal', label: 'Thrash metal', count: 2 },
-    { value: 'heavy-metal', label: 'Heavy metal', count: 1 },
+    { value: 'thrash-metal', label: 'Thrash Metal', count: 2 },
+    { value: 'heavy-metal', label: 'Heavy Metal', count: 1 },
   ],
   types: [
     { value: 'album', label: 'Álbum', count: 2 },
@@ -79,6 +99,16 @@ function findButton(
     throw new Error(`No se encontró el botón «${label}»`);
   }
   return button;
+}
+
+function genreSelect(fixture: {
+  nativeElement: HTMLElement;
+}): HTMLSelectElement {
+  const select = fixture.nativeElement.querySelector('#releases-genre');
+  if (!(select instanceof HTMLSelectElement)) {
+    throw new Error('No se encontró el desplegable de género');
+  }
+  return select;
 }
 
 describe('ReleasesPage', () => {
@@ -131,7 +161,7 @@ describe('ReleasesPage', () => {
     expect(rows[0].id).toBe('release-the-forge-of-fury');
     expect(rows[0].textContent).toContain('Destacado');
     expect(rows[1].textContent).not.toContain('Destacado');
-    expect(rows[0].textContent).toContain('Thrash metal');
+    expect(rows[0].textContent).toContain('Thrash Metal');
     expect(rows[0].textContent).toContain('Blackened Recordings');
     expect(rows[0].querySelector('time')?.getAttribute('datetime')).toBe(
       '2026-11-01',
@@ -155,19 +185,46 @@ describe('ReleasesPage', () => {
     ).toContain('Álbum');
   });
 
+  it('ofrece un desplegable de género con Todos por defecto y los 16 géneros', () => {
+    const fixture = TestBed.createComponent(ReleasesPage);
+    fixture.componentRef.setInput('data', data);
+    fixture.componentRef.setInput('ticker', []);
+    fixture.detectChanges();
+
+    const select = genreSelect(fixture);
+    expect(select.value).toBe('');
+    expect(
+      Array.from(select.options).map((option) => option.textContent?.trim()),
+    ).toEqual(GENRE_OPTIONS);
+    expect(select.options[0].selected).toBe(true);
+    expect(
+      fixture.nativeElement
+        .querySelector('label[for="releases-genre"]')
+        ?.textContent?.trim(),
+    ).toBe('Género');
+  });
+
   it('navega al filtrar por género o formato y reinicia la página', () => {
     const fixture = TestBed.createComponent(ReleasesPage);
     fixture.componentRef.setInput('data', {
       page: { ...page, page: 1, first: false, totalPages: 2 },
       genre: null,
-      type: null,
+      type: 'album',
     } satisfies ReleasesData);
     fixture.componentRef.setInput('ticker', []);
     fixture.detectChanges();
 
-    findButton(fixture, 'Thrash metal').click();
+    const select = genreSelect(fixture);
+    select.value = 'thrash-metal';
+    select.dispatchEvent(new Event('change'));
     expect(navigate).toHaveBeenCalledWith(['/lanzamientos'], {
-      queryParams: { genero: 'thrash-metal', tipo: null, pagina: null },
+      queryParams: { genero: 'thrash-metal', tipo: 'album', pagina: null },
+    });
+
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    expect(navigate).toHaveBeenCalledWith(['/lanzamientos'], {
+      queryParams: { genero: null, tipo: 'album', pagina: null },
     });
 
     findButton(fixture, 'Single').click();
@@ -186,6 +243,7 @@ describe('ReleasesPage', () => {
     fixture.componentRef.setInput('ticker', []);
     fixture.detectChanges();
 
+    expect(genreSelect(fixture).value).toBe('thrash-metal');
     expect(textOf(fixture)).toContain('Página 1 / 2');
     const previous = findButton(fixture, 'Anterior');
     expect(previous.disabled).toBe(true);
@@ -217,6 +275,7 @@ describe('ReleasesPage', () => {
     fixture.componentRef.setInput('ticker', []);
     fixture.detectChanges();
 
+    expect(genreSelect(fixture).value).toBe('heavy-metal');
     expect(textOf(fixture)).toContain('Página 2 / 2');
     const next = findButton(fixture, 'Siguiente');
     expect(next.disabled).toBe(true);

@@ -196,12 +196,16 @@
         <label class="mt-3 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted" for="release-genre">
           Género
         </label>
-        <input
+        <select
           id="release-genre"
-          type="text"
           formControlName="genre"
           class="mt-2 w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-bone outline-none transition focus:border-blood"
-        />
+        >
+          <option value="">Sin género</option>
+          @for (genre of releaseGenres; track genre.value) {
+            <option [value]="genre.label">{{ genre.label }}</option>
+          }
+        </select>
 
         <label class="mt-3 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted" for="release-label">
           Sello

@@ -23,7 +23,7 @@ Frontend del portal de noticias de heavy metal **The Blast Beast**.
 |---|---|
 | `/` | Portada: destacados, accesos a Noticias, Lanzamientos y Agenda, y últimas noticias |
 | `/articulos` | Noticias: todos los artículos publicados, sin filtro por categoría, 9 por página |
-| `/lanzamientos` | Lanzamientos: tabla completa con filtros de género y tipo, paginación y calendario ICS |
+| `/lanzamientos` | Lanzamientos: tabla completa con desplegable de género («Todos» + 16 géneros), filtros de tipo, paginación y calendario ICS |
 | `/articulos/:slug` | Detalle de la noticia |
 | `/bandas/:slug` | Banda y sus noticias, con 9 noticias por página |
 | `/agenda` | Agenda de conciertos con filtros por género, ciudad, banda y fecha |
@@ -36,7 +36,7 @@ Frontend del portal de noticias de heavy metal **The Blast Beast**.
 | `/admin/articulos` | Listado de artículos con filtros y acciones |
 | `/admin/articulos/nuevo` | Editor de artículo nuevo |
 | `/admin/articulos/:id` | Editor con vista previa, autoguardado, clasificación manual, historial y difusión en redes |
-| `/admin/radar` | Radar editorial de lanzamientos: CRUD (la vista pública es `/lanzamientos`) |
+| `/admin/radar` | Radar editorial de lanzamientos: CRUD con desplegable de género (la vista pública es `/lanzamientos`) |
 | `/admin/agenda` | Sincronización con Ticketmaster, historial y curación de conciertos |
 | `/admin/contactos` | Contactos de prensa con búsqueda, filtro y descarga CSV/Excel |
 | `/admin/cuenta` | Cambio de contraseña del usuario autenticado |
@@ -64,10 +64,18 @@ mantiene los conciertos demo del perfil `dev` y el panel `/admin/agenda` permite
 
 La sección **Lanzamientos** (`/lanzamientos`) publica la tabla completa del radar editorial:
 fecha, artista, título (con badge de destacado y notas), tipo, género, sello y enlace de
-escucha. Incluye filtros por género y formato, paginación de 20 en 20, enlace al calendario
-`.ics`, scroll horizontal accesible y estados vacío y fuera de rango. Los datos son
-editoriales: solo entran fechas confirmadas por la banda, el sello o la promotora; no hay
-sincronización automática con MusicBrainz.
+escucha. El filtro de género es un desplegable con «Todos» por defecto y exactamente los 16
+géneros del catálogo (`release.utils.ts`): Heavy Metal, Hard Rock, Power Metal, Metal
+Progresivo, Metal Sinfónico, Thrash Metal, Death Metal, Black Metal, Doom Metal, Groove
+Metal, Nu Metal, MetalCore, Metal Industrial, Folk Metal, Metal Gótico y GrindCore; el
+formato se filtra con chips. Incluye paginación de 20 en 20, enlace al calendario `.ics`,
+scroll horizontal accesible y estados vacío y fuera de rango. Los datos son editoriales: solo
+entran fechas confirmadas por la banda, el sello o la promotora; no hay sincronización
+automática con MusicBrainz.
+
+El CRUD editorial (`/admin/radar`) usa un desplegable de género con «Sin género» o uno de
+los 16 géneros del catálogo; la API valida el valor y rechaza con `400 GEN-001` cualquier
+género desconocido.
 
 El detalle de artículo incluye una barra de progreso de lectura y las transiciones entre
 páginas usan la View Transitions API, desactivadas con `prefers-reduced-motion`. El 404
@@ -140,7 +148,8 @@ publican canonical.
 - Noticias (`/articulos`): título «Todas las noticias — The Blast Beast», canonical
   `/articulos` en la página 0 y `/articulos?page=N` en el resto.
 - Lanzamientos (`/lanzamientos`): título «Lanzamientos de heavy metal — The Blast Beast» y
-  canonical con `genero`, `tipo` y `pagina` (1-based) solo cuando están presentes.
+  canonical con `genero`, `tipo` y `pagina` (1-based) solo cuando están presentes. Con filtro
+  de género, el título usa la etiqueta canónica del catálogo.
 - Agenda (`/agenda`): canonical solo sin filtros; con filtros de género, ciudad, banda o
   fecha sale con `noindex,follow`.
 - Detalle de artículo: canonical propio; las páginas fuera de rango muestran un estado
@@ -175,22 +184,23 @@ npm run e2e
 npm run lighthouse
 ```
 
-**Unitarios** (18 ficheros, 56 tests): portada con contenido, estado vacío y fallback al
+**Unitarios** (18 ficheros, 57 tests): portada con contenido, estado vacío y fallback al
 artículo más reciente, shell de la aplicación, pie con enlaces sociales, cinta de última
 hora, botón de volver arriba, progreso de lectura, listado de Noticias sin filtro por
-categoría, Lanzamientos (utilidades, resolver y página con tabla, filtros, paginación y
-estados), 404 con buscador y noticia aleatoria, resolución de banda, agenda editorial con
-sincronización y curación, contactos de prensa, `NameListInput`, `SeoService` (canonical,
-`noindex`, JSON-LD de artículo, `ItemList` de agenda y Lanzamientos, migas y enlace de feed),
-interceptor de autenticación (Bearer solo en endpoints privados) y cambio de contraseña.
+categoría, Lanzamientos (catálogo de 16 géneros, utilidades, resolver y página con tabla,
+desplegable de género con «Todos» por defecto, filtros, paginación y estados), 404 con
+buscador y noticia aleatoria, resolución de banda, agenda editorial con sincronización y
+curación, contactos de prensa, `NameListInput`, `SeoService` (canonical, `noindex`, JSON-LD de
+artículo, `ItemList` de agenda y Lanzamientos, migas y enlace de feed), interceptor de
+autenticación (Bearer solo en endpoints privados) y cambio de contraseña.
 
 **E2E** (Playwright, 32 tests) sobre Caddy + SSR + API + PostgreSQL en
 `http://localhost:8088`:
 
 | Spec | Tests | Contenido |
 |---|---|---|
-| `e2e/public.spec.ts` | 14 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, redirects heredados y página fuera de rango, Lanzamientos (tabla, filtros, estados, ICS), búsqueda, agenda, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global y `301` de feeds legados |
-| `e2e/admin.spec.ts` | 6 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa y agenda editorial |
+| `e2e/public.spec.ts` | 14 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla, filtros, estados, ICS), búsqueda, agenda, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global y `301` de feeds legados |
+| `e2e/admin.spec.ts` | 6 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar con selector de género y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa y agenda editorial |
 | `e2e/a11y.spec.ts` | 12 | axe WCAG 2.1 AA: 11 páginas públicas (incluidas Noticias y Lanzamientos) y el login + panel autenticado |
 
 **Accesibilidad**: `@axe-core/playwright` con `wcag2a`, `wcag2aa`, `wcag21a` y `wcag21aa`.
@@ -234,7 +244,7 @@ src/app/
 │   ├── articles/      # tarjeta, Noticias, detalle, resolvers
 │   ├── bands/         # ficha de banda + resolver
 │   ├── home/          # portada + resolver
-│   ├── releases/      # Lanzamientos: tabla, utilidades y resolver
+│   ├── releases/      # Lanzamientos: tabla, catálogo de géneros, utilidades y resolver
 │   ├── search/        # búsqueda + resolver
 │   ├── static/        # sobre, contacto, privacidad y aviso legal
 │   └── not-found/

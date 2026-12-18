@@ -291,11 +291,11 @@ test.describe('Portal público', () => {
     await expect(rows.first()).toContainText('Gojira');
     await expect(rows.first()).toContainText('The Silent Tide');
     await expect(rows.first()).toContainText('Single');
-    await expect(rows.first()).toContainText('Progressive death metal');
+    await expect(rows.first()).toContainText('Death Metal');
 
     const metallica = rows.filter({ hasText: 'The Forge of Fury' });
     await expect(metallica).toContainText('Destacado');
-    await expect(metallica).toContainText('Thrash metal');
+    await expect(metallica).toContainText('Thrash Metal');
     await expect(metallica).toContainText('Blackened Recordings');
     await expect(metallica.locator('time')).toHaveAttribute(
       'datetime',
@@ -309,13 +309,33 @@ test.describe('Portal público', () => {
     expect(ics.headers()['content-type']).toContain('text/calendar');
     expect(await ics.text()).toContain('BEGIN:VCALENDAR');
 
-    await page.getByRole('button', { name: /^Thrash metal/ }).click();
+    const genreSelect = page.getByLabel('Género', { exact: true });
+    await expect(genreSelect).toHaveValue('');
+    await expect(genreSelect.locator('option')).toHaveText([
+      'Todos',
+      'Heavy Metal',
+      'Hard Rock',
+      'Power Metal',
+      'Metal Progresivo',
+      'Metal Sinfónico',
+      'Thrash Metal',
+      'Death Metal',
+      'Black Metal',
+      'Doom Metal',
+      'Groove Metal',
+      'Nu Metal',
+      'MetalCore',
+      'Metal Industrial',
+      'Folk Metal',
+      'Metal Gótico',
+      'GrindCore',
+    ]);
+
+    await genreSelect.selectOption({ label: 'Thrash Metal' });
     await expect(page).toHaveURL(/\/lanzamientos\?genero=thrash-metal$/);
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('The Forge of Fury');
-    await expect(
-      page.getByRole('button', { name: /^Thrash metal/ }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(genreSelect).toHaveValue('thrash-metal');
 
     await page.getByRole('button', { name: /^Single/ }).click();
     await expect(page).toHaveURL(
@@ -327,16 +347,18 @@ test.describe('Portal público', () => {
     await page.getByRole('button', { name: 'Quitar filtros' }).click();
     await expect(page).toHaveURL(/\/lanzamientos$/);
     expect(await rows.count()).toBeGreaterThanOrEqual(7);
+    await expect(genreSelect).toHaveValue('');
+    await expect(genreSelect.locator('option:checked')).toHaveText('Todos');
 
-    await page.getByRole('button', { name: /^Progressive metal/ }).click();
-    await expect(page).toHaveURL(/\/lanzamientos\?genero=progressive-metal$/);
+    await genreSelect.selectOption({ label: 'Metal Progresivo' });
+    await expect(page).toHaveURL(/\/lanzamientos\?genero=metal-progresivo$/);
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('The Last Will and Testament');
     await expect(rows.first()).toContainText('Destacado');
 
     await page.getByRole('button', { name: /^Álbum/ }).click();
     await expect(page).toHaveURL(
-      /\/lanzamientos\?genero=progressive-metal&tipo=album$/,
+      /\/lanzamientos\?genero=metal-progresivo&tipo=album$/,
     );
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('The Last Will and Testament');

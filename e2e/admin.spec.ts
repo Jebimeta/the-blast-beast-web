@@ -156,7 +156,7 @@ test.describe('Redacción', () => {
     await page.getByLabel('Título').fill(title);
     await page.getByLabel('Artista').fill(artist);
     await page.getByLabel('Fecha').fill(`${month}-15`);
-    await page.getByLabel('Género').fill('Heavy metal');
+    await page.getByLabel('Género').selectOption({ label: 'Heavy Metal' });
     await page.getByLabel('Sello').fill('Sello e2e');
     await page.getByRole('button', { name: 'Crear', exact: true }).click();
 

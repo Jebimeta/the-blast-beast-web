@@ -12,8 +12,10 @@ import type { ReleaseKind } from '../../core/api/release.models';
 import { SeoService } from '../../core/seo/seo.service';
 import { LatestTicker } from '../../layout/latest-ticker/latest-ticker';
 import {
+  RELEASE_GENRES,
   formatReleaseDate,
   isReleaseKind,
+  releaseGenreLabel,
   releaseTypeLabel,
 } from './release.utils';
 import type { ReleasesData } from './releases.resolver';
@@ -54,6 +56,7 @@ export class ReleasesPage {
 
   protected readonly dateLabel = formatReleaseDate;
   protected readonly typeLabel = releaseTypeLabel;
+  protected readonly releaseGenres = RELEASE_GENRES;
   protected readonly calendarUrl = '/api/v1/releases/calendar.ics?months=6';
 
   constructor() {
@@ -63,9 +66,7 @@ export class ReleasesPage {
       const type = this.activeType();
       const total = this.total();
 
-      const genreLabel = genre
-        ? (page.genres.find((facet) => facet.value === genre)?.label ?? genre)
-        : null;
+      const genreLabel = genre ? releaseGenreLabel(genre) : null;
       const typeLabel = type
         ? (page.types.find((facet) => facet.value === type)?.label ??
           releaseTypeLabel(type))
@@ -111,6 +112,11 @@ export class ReleasesPage {
 
   protected filterGenre(genre: string | null): void {
     this.navigate(genre, this.activeType(), 0);
+  }
+
+  protected onGenreChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.filterGenre(value || null);
   }
 
   protected filterType(type: ReleaseKind | null): void {
