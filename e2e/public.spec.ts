@@ -138,6 +138,10 @@ test.describe('Portal público', () => {
     await expect(page.locator('main#contenido')).toContainText(
       'Todas las noticias de heavy metal',
     );
+    await expect(
+      page.getByRole('link', { name: 'Suscribirse al feed' }),
+    ).toHaveAttribute('href', '/feed.xml');
+    await expect(page.locator('main#contenido')).toContainText(/\d+ noticias/);
 
     const published = [
       { text: 'Metallica anuncia una gira europea', category: 'Conciertos' },
@@ -394,6 +398,10 @@ test.describe('Portal público', () => {
     await expect(
       page.getByRole('heading', { name: 'Conciertos en España' }),
     ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Ver calendario' }),
+    ).toHaveAttribute('href', '#agenda-calendario');
+    await expect(page.locator('main#contenido')).toContainText(/\d+ conciertos/);
     await expect(
       page.getByRole('heading', { name: 'Próximos conciertos' }),
     ).toBeVisible();
