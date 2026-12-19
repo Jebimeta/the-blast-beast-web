@@ -36,21 +36,34 @@
           </p>
         </div>
 
-        <a class="btn-ghost" href="/feed.xml">
-          <svg
-            viewBox="0 0 24 24"
-            class="size-4"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
+        <div class="flex flex-col items-start gap-2 sm:items-end">
+          <button type="button" class="btn-ghost" (click)="copyFeedUrl()">
+            <svg
+              viewBox="0 0 24 24"
+              class="size-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M4 11a9 9 0 0 1 9 9" />
+              <path d="M4 4a16 16 0 0 1 16 16" />
+              <circle cx="5" cy="19" r="1" />
+            </svg>
+            Suscribirse al feed
+          </button>
+          <p
+            class="min-h-4 max-w-xs break-words font-mono text-[10px] uppercase tracking-[0.16em] text-muted sm:text-right"
+            role="status"
+            aria-live="polite"
           >
-            <path d="M4 11a9 9 0 0 1 9 9" />
-            <path d="M4 4a16 16 0 0 1 16 16" />
-            <circle cx="5" cy="19" r="1" />
-          </svg>
-          Suscribirse al feed
-        </a>
+            @if (copyStatus() === 'copied') {
+              Enlace copiado. Pégalo en tu lector de RSS.
+            } @else if (copyStatus() === 'error') {
+              No se pudo copiar. Usa esta URL: {{ feedUrl }}
+            }
+          </p>
+        </div>
       </div>
 
       <p

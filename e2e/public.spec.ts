@@ -138,9 +138,22 @@ test.describe('Portal público', () => {
     await expect(page.locator('main#contenido')).toContainText(
       'Todas las noticias de heavy metal',
     );
+    await page.context().grantPermissions([
+      'clipboard-read',
+      'clipboard-write',
+    ]);
+    const feedButton = page.getByRole('button', {
+      name: 'Suscribirse al feed',
+    });
+    await expect(feedButton).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'Suscribirse al feed' }),
-    ).toHaveAttribute('href', '/feed.xml');
+    ).toHaveCount(0);
+    await feedButton.click();
+    await expect(page.getByRole('status')).toContainText('Enlace copiado');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      new URL('/feed.xml', page.url()).href,
+    );
     await expect(page.locator('main#contenido')).toContainText(/\d+ noticias/);
 
     const published = [

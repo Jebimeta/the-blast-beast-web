@@ -1,10 +1,13 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
   input,
+  signal,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { ArticleSummary } from '../../core/api/article.models';
@@ -15,6 +18,10 @@ import type { ArticleListData } from './article.resolvers';
 
 const DESCRIPTION =
   'Todas las noticias de heavy metal: actualidad, lanzamientos, conciertos y entrevistas, ordenadas de la más reciente a la más antigua.';
+const FEED_PATH = '/feed.xml';
+const COPY_NOTICE_MS = 3000;
+
+type CopyStatus = 'idle' | 'copied' | 'error';
 
 @Component({
   selector: 'app-article-list-page',
@@ -29,9 +36,14 @@ export class ArticleListPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly seo = inject(SeoService);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
+  private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly title = 'Todas las noticias';
   protected readonly description = DESCRIPTION;
+  protected readonly copyStatus = signal<CopyStatus>('idle');
+  protected readonly feedUrl = this.resolveFeedUrl();
   protected readonly hasResults = computed(
     () => this.list().page.content.length > 0,
   );
@@ -51,6 +63,8 @@ export class ArticleListPage {
   );
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.clearResetTimer());
+
     effect(() => {
       const page = this.list().page.page;
       const path = page > 0 ? `/articulos?page=${page}` : '/articulos';
@@ -76,11 +90,46 @@ export class ArticleListPage {
     });
   }
 
+  protected copyFeedUrl(): void {
+    if (!navigator.clipboard) {
+      this.showCopyStatus('error');
+      return;
+    }
+    navigator.clipboard
+      .writeText(this.feedUrl)
+      .then(() => this.showCopyStatus('copied'))
+      .catch(() => this.showCopyStatus('error'));
+  }
+
   protected goToPage(page: number): void {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { page: page > 0 ? page : null },
       queryParamsHandling: 'merge',
     });
+  }
+
+  private resolveFeedUrl(): string {
+    try {
+      return new URL(FEED_PATH, this.document.baseURI).href;
+    } catch {
+      return FEED_PATH;
+    }
+  }
+
+  private showCopyStatus(status: Exclude<CopyStatus, 'idle'>): void {
+    this.copyStatus.set(status);
+    this.clearResetTimer();
+    this.resetTimer = setTimeout(() => {
+      this.copyStatus.set('idle');
+      this.resetTimer = null;
+    }, COPY_NOTICE_MS);
+  }
+
+  private clearResetTimer(): void {
+    if (this.resetTimer !== null) {
+      clearTimeout(this.resetTimer);
+      this.resetTimer = null;
+    }
   }
 }

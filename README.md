@@ -56,7 +56,10 @@ Cada ruta pública resuelve sus datos con un `ResolveFn` y los entrega al compon
 
 Noticias (`/articulos`) reúne todos los artículos publicados sin filtrar por categoría: las
 cuatro categorías base se conservan solo como etiquetas internas del editor y visuales en
-tarjetas y detalle. Sus tarjetas y el detalle ya no enlazan a `/categorias/*`.
+tarjetas y detalle. Sus tarjetas y el detalle ya no enlazan a `/categorias/*`. El botón
+«Suscribirse al feed» copia al portapapeles la URL absoluta de `/feed.xml` con confirmación
+en una región `role="status"`; si el navegador no permite copiar, muestra la URL para
+hacerlo a mano.
 
 La **agenda de conciertos** (`/agenda`) está publicada con filtros por género, ciudad, banda
 y fecha. La sincronización con Ticketmaster es opcional: sin `TICKETMASTER_API_KEY` la API
@@ -187,23 +190,23 @@ npm run e2e
 npm run lighthouse
 ```
 
-**Unitarios** (18 ficheros, 57 tests): portada con contenido, estado vacío y fallback al
+**Unitarios** (19 ficheros, 61 tests): portada con contenido, estado vacío y fallback al
 artículo más reciente, shell de la aplicación, pie con enlaces sociales, cinta de última
 hora, botón de volver arriba, progreso de lectura, listado de Noticias sin filtro por
-categoría, Lanzamientos (catálogo de 16 géneros, utilidades, resolver y página con tabla y
-columna de tipo, desplegable de género con «Todos» por defecto sin filtro de formato,
-paginación y estados), 404 con
-buscador y noticia aleatoria, resolución de banda, agenda editorial con sincronización y
-curación, contactos de prensa, `NameListInput`, `SeoService` (canonical, `noindex`, JSON-LD de
-artículo, `ItemList` de agenda y Lanzamientos, migas y enlace de feed), interceptor de
-autenticación (Bearer solo en endpoints privados) y cambio de contraseña.
+categoría y botón de copiar el feed, Lanzamientos (catálogo de 16 géneros, utilidades,
+resolver y página con tabla y columna de tipo, desplegable de género con «Todos» por defecto
+sin filtro de formato, paginación y estados), 404 con buscador y noticia aleatoria, resolución
+de banda, agenda editorial con sincronización y curación, contactos de prensa,
+`NameListInput`, `SeoService` (canonical, `noindex`, JSON-LD de artículo, `ItemList` de agenda
+y Lanzamientos, migas y enlace de feed), interceptor de autenticación (Bearer solo en
+endpoints privados) y cambio de contraseña.
 
 **E2E** (Playwright, 32 tests) sobre Caddy + SSR + API + PostgreSQL en
 `http://localhost:8088`:
 
 | Spec | Tests | Contenido |
 |---|---|---|
-| `e2e/public.spec.ts` | 14 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, ICS), búsqueda, agenda, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global y `301` de feeds legados |
+| `e2e/public.spec.ts` | 14 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, ICS), búsqueda, agenda, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, botón de copiar la URL del feed al portapapeles y `301` de feeds legados |
 | `e2e/admin.spec.ts` | 6 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar con selector de género y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa y agenda editorial |
 | `e2e/a11y.spec.ts` | 12 | axe WCAG 2.1 AA: 11 páginas públicas (incluidas Noticias y Lanzamientos) y el login + panel autenticado |
 
