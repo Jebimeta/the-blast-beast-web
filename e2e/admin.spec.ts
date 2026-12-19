@@ -144,18 +144,21 @@ test.describe('Redacción', () => {
     await expect(
       page.getByRole('heading', { name: 'Radar de lanzamientos' }),
     ).toBeVisible();
+    // El histórico pasado sigue disponible en el panel editorial.
+    await expect(
+      page.locator('li', { hasText: 'Ancient Dreams (Live)' }),
+    ).toBeVisible();
 
-    const now = new Date();
-    const month = `${now.getUTCFullYear()}-${String(
-      now.getUTCMonth() + 1,
-    ).padStart(2, '0')}`;
+    const futureDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
     const stamp = Date.now();
     const title = `Prueba radar ${stamp}`;
     const artist = `Artista e2e ${stamp}`;
 
     await page.getByLabel('Título').fill(title);
     await page.getByLabel('Artista').fill(artist);
-    await page.getByLabel('Fecha').fill(`${month}-15`);
+    await page.getByLabel('Fecha').fill(futureDate);
     await page.getByLabel('Género').selectOption({ label: 'Heavy Metal' });
     await page.getByLabel('Sello').fill('Sello e2e');
     await page.getByRole('button', { name: 'Crear', exact: true }).click();

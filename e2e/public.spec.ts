@@ -279,10 +279,10 @@ test.describe('Portal público', () => {
     const rows = tableRegion.locator('tbody tr');
     expect(await rows.count()).toBeGreaterThanOrEqual(7);
     for (const title of [
+      'Decades of Silence',
       'The Silent Tide',
       'The Forge of Fury',
       'The Last Will and Testament',
-      'Decades of Silence',
       'Shield of the North',
       'Legends of the Winter War',
       'Live After Death 2027',
@@ -290,12 +290,31 @@ test.describe('Portal público', () => {
       await expect(rows.filter({ hasText: title }), `fila de ${title}`)
         .toHaveCount(1);
     }
+    // El lanzamiento ya pasado sigue en el radar editorial, pero no en la tabla pública.
+    await expect(
+      rows.filter({ hasText: 'Ancient Dreams (Live)' }),
+    ).toHaveCount(0);
 
-    // Orden ascendente por fecha: Gojira abre la tabla.
-    await expect(rows.first()).toContainText('Gojira');
-    await expect(rows.first()).toContainText('The Silent Tide');
-    await expect(rows.first()).toContainText('Single');
-    await expect(rows.first()).toContainText('Death Metal');
+    const publicApi = await request.get('/api/v1/releases?size=100');
+    expect(publicApi.status()).toBe(200);
+    const publicBody = (await publicApi.json()) as {
+      content: { title: string }[];
+      genres: { value: string }[];
+    };
+    expect(
+      publicBody.content.some(
+        (release) => release.title === 'Ancient Dreams (Live)',
+      ),
+    ).toBe(false);
+    expect(publicBody.genres.map((genre) => genre.value)).not.toContain(
+      'doom-metal',
+    );
+
+    // Orden ascendente por fecha: el lanzamiento de hoy abre la tabla.
+    await expect(rows.first()).toContainText('Nightwish');
+    await expect(rows.first()).toContainText('Decades of Silence');
+    await expect(rows.first()).toContainText('Recopilatorio');
+    await expect(rows.first()).toContainText('Metal Sinfónico');
 
     const metallica = rows.filter({ hasText: 'The Forge of Fury' });
     await expect(metallica).toContainText('Destacado');
@@ -311,7 +330,10 @@ test.describe('Portal público', () => {
     const ics = await request.get('/api/v1/releases/calendar.ics?months=6');
     expect(ics.status()).toBe(200);
     expect(ics.headers()['content-type']).toContain('text/calendar');
-    expect(await ics.text()).toContain('BEGIN:VCALENDAR');
+    const icsBody = await ics.text();
+    expect(icsBody).toContain('BEGIN:VCALENDAR');
+    expect(icsBody).toContain('Nightwish');
+    expect(icsBody).not.toContain('Candlemass');
 
     const genreSelect = page.getByLabel('Género', { exact: true });
     await expect(genreSelect).toHaveValue('');

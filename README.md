@@ -23,7 +23,7 @@ Frontend del portal de noticias de heavy metal **The Blast Beast**.
 |---|---|
 | `/` | Portada: destacados, accesos a Noticias, Lanzamientos y Agenda, y últimas noticias |
 | `/articulos` | Noticias: todos los artículos publicados, sin filtro por categoría, 9 por página |
-| `/lanzamientos` | Lanzamientos: tabla completa con desplegable de género («Todos» + 16 géneros), columna de tipo, paginación y calendario ICS |
+| `/lanzamientos` | Lanzamientos: tabla de vigentes (hoy en adelante) con desplegable de género («Todos» + 16 géneros), columna de tipo, paginación y calendario ICS |
 | `/articulos/:slug` | Detalle de la noticia |
 | `/bandas/:slug` | Banda y sus noticias, con 9 noticias por página |
 | `/agenda` | Agenda de conciertos con filtros por género, ciudad, banda y fecha |
@@ -62,17 +62,19 @@ La **agenda de conciertos** (`/agenda`) está publicada con filtros por género,
 y fecha. La sincronización con Ticketmaster es opcional: sin `TICKETMASTER_API_KEY` la API
 mantiene los conciertos demo del perfil `dev` y el panel `/admin/agenda` permite gestionarlos.
 
-La sección **Lanzamientos** (`/lanzamientos`) publica la tabla completa del radar editorial:
-fecha, artista, título (con badge de destacado y notas), tipo, género, sello y enlace de
-escucha. El filtro de género es un desplegable con «Todos» por defecto y exactamente los 16
-géneros del catálogo (`release.utils.ts`): Heavy Metal, Hard Rock, Power Metal, Metal
-Progresivo, Metal Sinfónico, Thrash Metal, Death Metal, Black Metal, Doom Metal, Groove
-Metal, Nu Metal, MetalCore, Metal Industrial, Folk Metal, Metal Gótico y GrindCore. No hay
-filtro de formato: el tipo se conserva como etiqueta en la columna «Tipo» de la tabla. Incluye
-paginación de 20 en 20, enlace al calendario `.ics`,
-scroll horizontal accesible y estados vacío y fuera de rango. Los datos son editoriales: solo
-entran fechas confirmadas por la banda, el sello o la promotora; no hay sincronización
-automática con MusicBrainz.
+La sección **Lanzamientos** (`/lanzamientos`) publica la tabla de los lanzamientos
+vigentes: la API solo devuelve los visibles con fecha de hoy o posterior en
+`Europe/Madrid`, por lo que un lanzamiento desaparece de la tabla al pasar su día y deja
+sitio a los demás; el histórico se conserva en `/admin/radar`. La tabla muestra fecha,
+artista, título (con badge de destacado y notas), tipo, género, sello y enlace de escucha.
+El filtro de género es un desplegable con «Todos» por defecto y exactamente los 16 géneros
+del catálogo (`release.utils.ts`): Heavy Metal, Hard Rock, Power Metal, Metal Progresivo,
+Metal Sinfónico, Thrash Metal, Death Metal, Black Metal, Doom Metal, Groove Metal, Nu Metal,
+MetalCore, Metal Industrial, Folk Metal, Metal Gótico y GrindCore. No hay filtro de formato:
+el tipo se conserva como etiqueta en la columna «Tipo» de la tabla. Incluye paginación de
+20 en 20, enlace al calendario `.ics`, scroll horizontal accesible y estados vacío y fuera
+de rango. Los datos son editoriales: solo entran fechas confirmadas por la banda, el sello
+o la promotora; no hay sincronización automática con MusicBrainz.
 
 El CRUD editorial (`/admin/radar`) usa un desplegable de género con «Sin género» o uno de
 los 16 géneros del catálogo; la API valida el valor y rechaza con `400 GEN-001` cualquier
