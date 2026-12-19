@@ -55,10 +55,13 @@ test.describe('Accesibilidad WCAG 2.1 AA', () => {
       ).toBeVisible();
       if (target.path === '/admin/agenda') {
         // Espera a que termine la carga inicial: los botones deshabilitados
-        // usan opacidad y axe los marca por contraste mientras dura el fetch.
-        await expect(
-          page.getByRole('button', { name: 'Actualizar historial' }),
-        ).toBeEnabled();
+        // usan opacidad y axe los marca por contraste mientras dura el fetch o
+        // la transición de opacidad al volver a estar habilitados.
+        const refreshRuns = page.getByRole('button', {
+          name: 'Actualizar historial',
+        });
+        await expect(refreshRuns).toBeEnabled();
+        await expect(refreshRuns).toHaveCSS('opacity', '1');
         await expect(
           page.getByText('Metallica: M72 World Tour', { exact: true }),
         ).toBeVisible();
