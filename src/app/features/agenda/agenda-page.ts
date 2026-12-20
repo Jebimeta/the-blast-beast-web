@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import type { ArticleSummary } from '../../core/api/article.models';
 import { formatEventShortDate } from '../../core/format';
 import { SeoService } from '../../core/seo/seo.service';
@@ -16,7 +16,7 @@ interface ActiveFilterChip {
 
 @Component({
   selector: 'app-agenda-page',
-  imports: [RouterLink, AgendaCalendar, ConcertCard, LatestTicker],
+  imports: [AgendaCalendar, ConcertCard, LatestTicker],
   templateUrl: './agenda-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -33,10 +33,6 @@ export class AgendaPage {
   protected readonly hasResults = computed(() => this.page().content.length > 0);
   protected readonly pageNumber = computed(() => this.page().page + 1);
   protected readonly totalPages = computed(() => Math.max(this.page().totalPages, 1));
-  protected readonly totalLabel = computed(() => {
-    const total = this.page().totalElements;
-    return total === 1 ? '1 concierto' : `${total} conciertos`;
-  });
   protected readonly selectedDay = computed(() => {
     const filters = this.filters();
     return filters.from && filters.from === filters.to ? filters.from : null;

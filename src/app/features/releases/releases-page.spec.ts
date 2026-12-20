@@ -137,7 +137,10 @@ describe('ReleasesPage', () => {
     expect(text).toContain('The Silent Tide');
     expect(text).toContain('Shield of the North');
     expect(text).toContain('Nota de The Forge of Fury');
-    expect(text).toContain('Suscribirse al calendario');
+    expect(text).not.toContain('Suscribirse al calendario');
+    expect(
+      fixture.nativeElement.querySelector('a[href*="calendar.ics"]'),
+    ).toBeNull();
 
     const headerNodes = fixture.nativeElement.querySelectorAll(
       'thead th',

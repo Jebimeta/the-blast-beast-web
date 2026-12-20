@@ -253,7 +253,7 @@ test.describe('Portal público', () => {
     ).toBeVisible();
   });
 
-  test('Lanzamientos muestra la tabla completa con filtros, calendario y estados', async ({
+  test('Lanzamientos muestra la tabla completa con filtros y estados', async ({
     page,
     request,
   }) => {
@@ -271,7 +271,8 @@ test.describe('Portal público', () => {
     );
     await expect(
       page.getByRole('link', { name: 'Suscribirse al calendario' }),
-    ).toHaveAttribute('href', '/api/v1/releases/calendar.ics?months=6');
+    ).toHaveCount(0);
+    await expect(page.locator('a[href*="calendar.ics"]')).toHaveCount(0);
 
     const tableRegion = page.getByRole('region', {
       name: 'Tabla de lanzamientos',
@@ -435,8 +436,11 @@ test.describe('Portal público', () => {
     ).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'Ver calendario' }),
-    ).toHaveAttribute('href', '#agenda-calendario');
-    await expect(page.locator('main#contenido')).toContainText(/\d+ conciertos/);
+    ).toHaveCount(0);
+    await expect(page.getByText(/^\d+ conciertos$/)).toHaveCount(0);
+    await expect(
+      page.getByRole('heading', { name: 'Calendario', exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Próximos conciertos' }),
     ).toBeVisible();
@@ -464,6 +468,19 @@ test.describe('Portal público', () => {
     await expect(card).toContainText('Madrid');
     await expect(card.getByRole('link', { name: /Ver ficha/i })).toHaveCount(0);
     await expect(card.locator('a[href^="/agenda/"]')).toHaveCount(0);
+
+    const pagination = page.getByRole('navigation', { name: 'Paginación' });
+    await expect(pagination).toBeVisible();
+    await expect(pagination).toContainText('1 / 2');
+    await pagination.getByRole('button', { name: 'Siguiente →' }).click();
+    await expect(page).toHaveURL(/\/agenda\?page=1$/);
+    await expect(pagination).toContainText('2 / 2');
+    await expect(
+      page
+        .locator('main#contenido article')
+        .filter({ hasText: 'Sabaton: Legends of the Great War' })
+        .first(),
+    ).toBeVisible();
   });
 
   test('las páginas institucionales se prerenderizan', async ({ page }) => {

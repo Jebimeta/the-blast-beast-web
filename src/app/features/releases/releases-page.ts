@@ -51,7 +51,6 @@ export class ReleasesPage {
   protected readonly dateLabel = formatReleaseDate;
   protected readonly typeLabel = releaseTypeLabel;
   protected readonly releaseGenres = RELEASE_GENRES;
-  protected readonly calendarUrl = '/api/v1/releases/calendar.ics?months=6';
 
   constructor() {
     effect(() => {
