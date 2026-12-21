@@ -82,7 +82,7 @@
         aria-live="polite"
       >
         @if (copyStatus() === 'copied') {
-          Enlace copiado. Pégalo en tu lector de RSS.
+          <span class="text-blood-soft">Enlace copiado. Pégalo en tu lector de RSS.</span>
         } @else if (copyStatus() === 'error') {
           No se pudo copiar. Usa esta URL: {{ feedUrl }}
         }
