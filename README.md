@@ -61,6 +61,12 @@ tarjetas y detalle. Sus tarjetas y el detalle ya no enlazan a `/categorias/*`. E
 `/feed.xml` con confirmación en una región `role="status"`; si el navegador no permite
 copiar, muestran la URL para hacerlo a mano.
 
+Las navegaciones cliente muestran un **esqueleto de carga** cuando los resolvers tardan
+más de 180 ms. La shell oculta el outlet, pinta una forma aproximada al destino (tarjetas,
+tabla o artículo) y anuncia «Cargando la página» en una región `role="status"`; al terminar
+la navegación devuelve el contenido. Las rutas `/admin` quedan fuera porque ya tienen sus
+propios estados de carga, y la animación se desactiva con `prefers-reduced-motion`.
+
 La **agenda de conciertos** (`/agenda`) está publicada con filtros por género, ciudad, banda
 y fecha, y pagina de 6 en 6. La sincronización con Ticketmaster es opcional: sin
 `TICKETMASTER_API_KEY` la API mantiene los conciertos demo del perfil `dev` y el panel
@@ -191,10 +197,12 @@ npm run e2e
 npm run lighthouse
 ```
 
-**Unitarios** (19 ficheros, 63 tests): portada con contenido, estado vacío y fallback al
-artículo más reciente, shell de la aplicación, pie con enlaces y copia del feed, cinta de
-última hora, botón de volver arriba, progreso de lectura, listado de Noticias sin filtro por
-categoría y botón de copiar el feed, Lanzamientos (catálogo de 16 géneros, utilidades,
+**Unitarios** (21 ficheros, 77 tests): portada con contenido, estado vacío y fallback al
+artículo más reciente, shell de la aplicación con el esqueleto de carga, servicio de
+navegación (retardo, cancelación, variantes y exclusión de `/admin`), pie con enlaces y
+copia del feed, cinta de última hora, botón de volver arriba, progreso de lectura, listado
+de Noticias sin filtro por categoría y botón de copiar el feed, Lanzamientos (catálogo de
+16 géneros, utilidades,
 resolver y página con tabla y columna de tipo, desplegable de género con «Todos» por defecto
 sin filtro de formato, paginación y estados), 404 con buscador y noticia aleatoria, resolución
 de banda, agenda editorial con sincronización y curación, contactos de prensa,
@@ -202,12 +210,12 @@ de banda, agenda editorial con sincronización y curación, contactos de prensa,
 y Lanzamientos, migas y enlace de feed), interceptor de autenticación (Bearer solo en
 endpoints privados) y cambio de contraseña.
 
-**E2E** (Playwright, 32 tests) sobre Caddy + SSR + API + PostgreSQL en
+**E2E** (Playwright, 33 tests) sobre Caddy + SSR + API + PostgreSQL en
 `http://localhost:8088`:
 
 | Spec | Tests | Contenido |
 |---|---|---|
-| `e2e/public.spec.ts` | 14 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, copia de la URL del feed desde Noticias y el pie y `301` de feeds legados |
+| `e2e/public.spec.ts` | 15 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, esqueleto con una respuesta de API retrasada, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, copia de la URL del feed desde Noticias y el pie y `301` de feeds legados |
 | `e2e/admin.spec.ts` | 6 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar con selector de género y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa y agenda editorial |
 | `e2e/a11y.spec.ts` | 12 | axe WCAG 2.1 AA: 11 páginas públicas (incluidas Noticias y Lanzamientos) y el login + panel autenticado |
 
@@ -256,7 +264,7 @@ src/app/
 │   ├── search/        # búsqueda + resolver
 │   ├── static/        # sobre, contacto, privacidad y aviso legal
 │   └── not-found/
-├── layout/            # header, footer, cinta, volver arriba, progreso de lectura
+├── layout/            # header, footer, cinta, volver arriba, progreso de lectura y esqueleto de carga
 ├── app.config.ts      # providers de navegador
 ├── app.config.server.ts
 ├── app.routes.ts

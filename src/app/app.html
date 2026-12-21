@@ -1,4 +1,9 @@
 <app-header />
-<router-outlet />
+<div data-page-content [hidden]="pageLoading.visible()">
+  <router-outlet />
+</div>
+@if (pageLoading.visible()) {
+  <app-page-skeleton [variant]="pageLoading.variant()" />
+}
 <app-footer />
 <app-back-to-top />

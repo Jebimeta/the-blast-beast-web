@@ -1,0 +1,91 @@
+<section class="min-h-[70vh] border-b border-line" role="status" aria-live="polite">
+  <span class="sr-only">Cargando la página…</span>
+
+  <div aria-hidden="true" class="shell py-10 sm:py-14">
+    <div class="flex items-center gap-2">
+      <span class="skeleton h-2.5 w-14"></span>
+      <span class="h-2.5 w-2 rounded bg-line/50"></span>
+      <span class="skeleton h-2.5 w-24"></span>
+    </div>
+
+    <div class="mt-7 max-w-2xl space-y-3">
+      <span class="skeleton block h-3 w-24"></span>
+      <span class="skeleton block h-11 w-4/5 sm:h-14"></span>
+      <span class="skeleton block h-4 w-full"></span>
+      <span class="skeleton block h-4 w-2/3"></span>
+    </div>
+
+    @switch (variant()) {
+      @case ('table') {
+        <div data-skeleton="table" class="mt-10">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="skeleton h-3 w-16"></span>
+            <span class="skeleton h-10 w-full max-w-56"></span>
+          </div>
+
+          <div class="mt-6 overflow-hidden rounded-xl border border-line">
+            <div class="grid grid-cols-4 gap-4 border-b border-line bg-surface-2 px-5 py-4">
+              @for (column of columnPlaceholders; track column) {
+                <span class="skeleton h-2.5 w-full"></span>
+              }
+            </div>
+
+            @for (row of rowPlaceholders; track row) {
+              <div class="grid grid-cols-4 gap-4 border-b border-line/60 px-5 py-5 last:border-b-0">
+                <span class="skeleton h-4 w-4/5"></span>
+                <span class="skeleton h-4 w-2/3"></span>
+                <span class="skeleton h-4 w-3/4"></span>
+                <span class="skeleton h-4 w-1/2"></span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @case ('article') {
+        <div data-skeleton="article" class="mx-auto mt-10 max-w-3xl">
+          <div class="skeleton aspect-[3/2] w-full rounded-xl"></div>
+
+          <div class="mt-8 space-y-4">
+            @for (line of linePlaceholders; track line) {
+              <span class="skeleton block h-4" [style.width.%]="line % 3 === 2 ? 72 : 100"></span>
+            }
+          </div>
+
+          <div class="mt-12 border-t border-line pt-8">
+            <span class="skeleton block h-3 w-32"></span>
+
+            <div class="mt-6 grid gap-6 sm:grid-cols-3">
+              @for (item of relatedPlaceholders; track item) {
+                <div class="space-y-3">
+                  <div class="skeleton aspect-[16/10] w-full"></div>
+                  <span class="skeleton block h-3 w-20"></span>
+                  <span class="skeleton block h-4 w-11/12"></span>
+                  <span class="skeleton block h-4 w-2/3"></span>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      @default {
+        <div data-skeleton="cards" class="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          @for (card of cardPlaceholders; track card) {
+            <div class="overflow-hidden rounded-xl border border-line bg-surface/40">
+              <div class="skeleton aspect-[16/9] w-full rounded-none"></div>
+
+              <div class="space-y-3 p-5">
+                <span class="skeleton block h-2.5 w-20"></span>
+                <span class="skeleton block h-5 w-11/12"></span>
+                <span class="skeleton block h-5 w-3/4"></span>
+                <span class="skeleton block h-3 w-full"></span>
+                <span class="skeleton block h-3 w-2/3"></span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>

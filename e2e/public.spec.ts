@@ -233,6 +233,36 @@ test.describe('Portal público', () => {
     }
   });
 
+  test('muestra un esqueleto cuando la navegación tarda en resolver', async ({
+    page,
+  }) => {
+    await page.goto('/sobre');
+
+    // La página de destino tarda casi un segundo en resolver sus datos.
+    await page.route('**/api/v1/articles**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      await route.continue();
+    });
+
+    await page
+      .getByRole('navigation', { name: 'Secciones' })
+      .getByRole('link', { name: 'Noticias', exact: true })
+      .click();
+
+    const skeleton = page
+      .getByRole('status')
+      .filter({ hasText: 'Cargando la página' });
+    await expect(skeleton).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Todas las noticias', exact: true }),
+    ).toHaveCount(0);
+
+    await expect(
+      page.getByRole('heading', { name: 'Todas las noticias', exact: true }),
+    ).toBeVisible();
+    await expect(skeleton).toHaveCount(0);
+  });
+
   test('las categorías y el radar anteriores redirigen a las nuevas secciones', async ({
     page,
   }) => {

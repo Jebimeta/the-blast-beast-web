@@ -132,6 +132,14 @@
     @apply rounded-xl border border-line bg-surface p-6;
   }
 
+  /*
+   * Bloques del esqueleto de carga. El pulso se desactiva si el usuario pide
+   * menos movimiento; el bloque sigue viéndose con el color de superficie.
+   */
+  .skeleton {
+    @apply animate-pulse rounded-md bg-line/30 motion-reduce:animate-none;
+  }
+
   .btn-primary {
     @apply inline-flex items-center gap-2 rounded-md bg-blood px-5 py-3 font-display text-sm
       uppercase tracking-wider text-ink transition hover:brightness-110;
