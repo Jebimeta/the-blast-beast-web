@@ -60,7 +60,7 @@ const releases: ReleaseSummary[] = [
 const page: ReleasePage = {
   content: releases,
   page: 0,
-  size: 20,
+  size: 6,
   totalElements: 3,
   totalPages: 1,
   first: true,

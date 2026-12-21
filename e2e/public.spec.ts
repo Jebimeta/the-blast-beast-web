@@ -291,7 +291,7 @@ test.describe('Portal público', () => {
     ]);
 
     const rows = tableRegion.locator('tbody tr');
-    expect(await rows.count()).toBeGreaterThanOrEqual(7);
+    await expect(rows).toHaveCount(6);
     for (const title of [
       'Decades of Silence',
       'The Silent Tide',
@@ -299,7 +299,6 @@ test.describe('Portal público', () => {
       'The Last Will and Testament',
       'Shield of the North',
       'Legends of the Winter War',
-      'Live After Death 2027',
     ]) {
       await expect(rows.filter({ hasText: title }), `fila de ${title}`)
         .toHaveCount(1);
@@ -349,6 +348,25 @@ test.describe('Portal público', () => {
     expect(icsBody).toContain('Nightwish');
     expect(icsBody).not.toContain('Candlemass');
 
+    const pagination = page.getByRole('navigation', { name: 'Paginación' });
+    await expect(pagination).toBeVisible();
+    await expect(pagination).toContainText('Página 1 / 3');
+    await pagination.getByRole('button', { name: /Siguiente/ }).click();
+    await expect(page).toHaveURL(/\/lanzamientos\?pagina=2$/);
+    await expect(pagination).toContainText('Página 2 / 3');
+    await expect(rows).toHaveCount(6);
+    await expect(
+      rows.filter({ hasText: 'Live After Death 2027' }),
+    ).toHaveCount(1);
+    await pagination.getByRole('button', { name: /Siguiente/ }).click();
+    await expect(page).toHaveURL(/\/lanzamientos\?pagina=3$/);
+    await expect(pagination).toContainText('Página 3 / 3');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.filter({ hasText: 'Terminal Velocity' })).toHaveCount(1);
+    await pagination.getByRole('button', { name: /Anterior/ }).click();
+    await expect(page).toHaveURL(/\/lanzamientos\?pagina=2$/);
+    await expect(pagination).toContainText('Página 2 / 3');
+
     const genreSelect = page.getByLabel('Género', { exact: true });
     await expect(genreSelect).toHaveValue('');
     await expect(genreSelect.locator('option')).toHaveText([
@@ -396,12 +414,12 @@ test.describe('Portal público', () => {
     ).toBeVisible();
     await page.getByRole('button', { name: 'Quitar filtros' }).click();
     await expect(page).toHaveURL(/\/lanzamientos$/);
-    expect(await rows.count()).toBeGreaterThanOrEqual(7);
+    await expect(rows).toHaveCount(6);
     await expect(genreSelect).toHaveValue('');
     await expect(genreSelect.locator('option:checked')).toHaveText('Todos');
 
     // Una página fuera de rango ofrece volver al principio.
-    await page.goto('/lanzamientos?pagina=2');
+    await page.goto('/lanzamientos?pagina=99');
     await expect(
       page.getByText('Esta página no tiene lanzamientos'),
     ).toBeVisible();
@@ -409,7 +427,7 @@ test.describe('Portal público', () => {
       .getByRole('button', { name: 'Volver a la primera página' })
       .click();
     await expect(page).toHaveURL(/\/lanzamientos$/);
-    expect(await rows.count()).toBeGreaterThanOrEqual(7);
+    await expect(rows).toHaveCount(6);
   });
 
   test('la búsqueda full-text devuelve resultados', async ({ page }) => {
@@ -471,10 +489,16 @@ test.describe('Portal público', () => {
 
     const pagination = page.getByRole('navigation', { name: 'Paginación' });
     await expect(pagination).toBeVisible();
-    await expect(pagination).toContainText('1 / 2');
+    await expect(page.locator('app-concert-card')).toHaveCount(6);
+    await expect(pagination).toContainText('1 / 3');
     await pagination.getByRole('button', { name: 'Siguiente →' }).click();
     await expect(page).toHaveURL(/\/agenda\?page=1$/);
-    await expect(pagination).toContainText('2 / 2');
+    await expect(pagination).toContainText('2 / 3');
+    await expect(page.locator('app-concert-card')).toHaveCount(6);
+    await pagination.getByRole('button', { name: 'Siguiente →' }).click();
+    await expect(page).toHaveURL(/\/agenda\?page=2$/);
+    await expect(pagination).toContainText('3 / 3');
+    await expect(page.locator('app-concert-card')).toHaveCount(6);
     await expect(
       page
         .locator('main#contenido article')

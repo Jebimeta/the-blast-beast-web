@@ -4,7 +4,7 @@ import { catchError, map, of } from 'rxjs';
 import { ReleaseApiService } from '../../core/api/release-api.service';
 import type { ReleasePage } from '../../core/api/release.models';
 
-export const RELEASES_PAGE_SIZE = 20;
+export const RELEASES_PAGE_SIZE = 6;
 
 export interface ReleasesData {
   page: ReleasePage;

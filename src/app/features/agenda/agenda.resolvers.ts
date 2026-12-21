@@ -18,7 +18,7 @@ export interface AgendaData {
   filters: AgendaFilters;
 }
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 6;
 
 export const emptyConcertPage: ConcertPage = {
   content: [],
