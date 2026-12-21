@@ -59,11 +59,14 @@
           class="inline-flex min-h-6 items-center px-1 transition hover:text-bone"
           >Aviso legal</a
         >
-        <a
-          href="/feed.xml"
-          class="inline-flex min-h-6 items-center px-1 transition hover:text-bone"
-          >RSS</a
+        <button
+          type="button"
+          class="inline-flex min-h-6 cursor-pointer items-center px-1 transition hover:text-bone"
+          aria-label="Copiar la URL del feed RSS"
+          (click)="copyFeedUrl()"
         >
+          RSS
+        </button>
       </nav>
     </div>
 
@@ -72,6 +75,17 @@
     >
       <p>
         &copy; {{ year }} The Blast Beast. Noticias de heavy metal sin relleno.
+      </p>
+      <p
+        class="min-h-4 max-w-md break-words font-mono text-[10px] uppercase tracking-[0.16em] text-muted sm:text-right"
+        role="status"
+        aria-live="polite"
+      >
+        @if (copyStatus() === 'copied') {
+          Enlace copiado. Pégalo en tu lector de RSS.
+        } @else if (copyStatus() === 'error') {
+          No se pudo copiar. Usa esta URL: {{ feedUrl }}
+        }
       </p>
     </div>
   </div>

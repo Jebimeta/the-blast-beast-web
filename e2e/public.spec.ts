@@ -138,6 +138,7 @@ test.describe('Portal público', () => {
     await expect(page.locator('main#contenido')).toContainText(
       'Todas las noticias de heavy metal',
     );
+    await expect(page.getByText(/^\d+ noticias$/)).toHaveCount(0);
     await page.context().grantPermissions([
       'clipboard-read',
       'clipboard-write',
@@ -150,11 +151,25 @@ test.describe('Portal público', () => {
       page.getByRole('link', { name: 'Suscribirse al feed' }),
     ).toHaveCount(0);
     await feedButton.click();
-    await expect(page.getByRole('status')).toContainText('Enlace copiado');
+    await expect(
+      page.locator('main#contenido').getByRole('status'),
+    ).toContainText('Enlace copiado');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       new URL('/feed.xml', page.url()).href,
     );
-    await expect(page.locator('main#contenido')).toContainText(/\d+ noticias/);
+
+    // El RSS del pie copia la misma URL absoluta que el botón de Noticias.
+    const footer = page.getByRole('contentinfo');
+    const footerRss = footer.getByRole('button', {
+      name: 'Copiar la URL del feed RSS',
+    });
+    await expect(footerRss).toBeVisible();
+    await expect(footer.locator('a[href="/feed.xml"]')).toHaveCount(0);
+    await footerRss.click();
+    await expect(footer.getByRole('status')).toContainText('Enlace copiado');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      new URL('/feed.xml', page.url()).href,
+    );
 
     const published = [
       { text: 'Metallica anuncia una gira europea', category: 'Conciertos' },

@@ -57,9 +57,9 @@ Cada ruta pública resuelve sus datos con un `ResolveFn` y los entrega al compon
 Noticias (`/articulos`) reúne todos los artículos publicados sin filtrar por categoría: las
 cuatro categorías base se conservan solo como etiquetas internas del editor y visuales en
 tarjetas y detalle. Sus tarjetas y el detalle ya no enlazan a `/categorias/*`. El botón
-«Suscribirse al feed» copia al portapapeles la URL absoluta de `/feed.xml` con confirmación
-en una región `role="status"`; si el navegador no permite copiar, muestra la URL para
-hacerlo a mano.
+«Suscribirse al feed» y el RSS del pie copian al portapapeles la URL absoluta de
+`/feed.xml` con confirmación en una región `role="status"`; si el navegador no permite
+copiar, muestran la URL para hacerlo a mano.
 
 La **agenda de conciertos** (`/agenda`) está publicada con filtros por género, ciudad, banda
 y fecha, y pagina de 6 en 6. La sincronización con Ticketmaster es opcional: sin
@@ -191,9 +191,9 @@ npm run e2e
 npm run lighthouse
 ```
 
-**Unitarios** (19 ficheros, 61 tests): portada con contenido, estado vacío y fallback al
-artículo más reciente, shell de la aplicación, pie con enlaces sociales, cinta de última
-hora, botón de volver arriba, progreso de lectura, listado de Noticias sin filtro por
+**Unitarios** (19 ficheros, 63 tests): portada con contenido, estado vacío y fallback al
+artículo más reciente, shell de la aplicación, pie con enlaces y copia del feed, cinta de
+última hora, botón de volver arriba, progreso de lectura, listado de Noticias sin filtro por
 categoría y botón de copiar el feed, Lanzamientos (catálogo de 16 géneros, utilidades,
 resolver y página con tabla y columna de tipo, desplegable de género con «Todos» por defecto
 sin filtro de formato, paginación y estados), 404 con buscador y noticia aleatoria, resolución
@@ -207,7 +207,7 @@ endpoints privados) y cambio de contraseña.
 
 | Spec | Tests | Contenido |
 |---|---|---|
-| `e2e/public.spec.ts` | 14 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, botón de copiar la URL del feed al portapapeles y `301` de feeds legados |
+| `e2e/public.spec.ts` | 14 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, copia de la URL del feed desde Noticias y el pie y `301` de feeds legados |
 | `e2e/admin.spec.ts` | 6 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar con selector de género y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa y agenda editorial |
 | `e2e/a11y.spec.ts` | 12 | axe WCAG 2.1 AA: 11 páginas públicas (incluidas Noticias y Lanzamientos) y el login + panel autenticado |
 

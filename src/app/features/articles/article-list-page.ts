@@ -51,10 +51,6 @@ export class ArticleListPage {
   protected readonly totalPages = computed(() =>
     Math.max(this.list().page.totalPages, 1),
   );
-  protected readonly totalLabel = computed(() => {
-    const total = this.list().page.totalElements;
-    return total === 1 ? '1 noticia' : `${total} noticias`;
-  });
   protected readonly pastLastPage = computed(
     () =>
       this.list().page.content.length === 0 &&
