@@ -33,12 +33,13 @@ Frontend del portal de noticias de heavy metal **The Blast Beast**.
 | `/privacidad` | Política de privacidad (prerenderizada) |
 | `/aviso-legal` | Titular, condiciones de uso y propiedad intelectual (prerenderizada) |
 | `/admin/login` | Acceso a la redacción |
-| `/admin/articulos` | Listado de artículos con filtros y acciones |
-| `/admin/articulos/nuevo` | Editor de artículo nuevo |
-| `/admin/articulos/:id` | Editor con vista previa, autoguardado, clasificación manual, historial y difusión en redes |
-| `/admin/radar` | Radar editorial de lanzamientos: CRUD con desplegable de género (la vista pública es `/lanzamientos`) |
-| `/admin/agenda` | Sincronización con Ticketmaster, historial y curación de conciertos |
-| `/admin/contactos` | Contactos de prensa con búsqueda, filtro y descarga CSV/Excel |
+| `/admin/articulos` | Listado de artículos con filtros; el administrador ve todos y tiene acciones editoriales, el redactor solo ve «Mis artículos» |
+| `/admin/articulos/nuevo` | Editor de artículo nuevo: el redactor crea borradores |
+| `/admin/articulos/:id` | Editor con vista previa, autoguardado, clasificación manual, historial y difusión en redes; el redactor solo edita sus borradores y el resto lo ve en solo lectura |
+| `/admin/radar` | Radar editorial de lanzamientos: CRUD con desplegable de género (la vista pública es `/lanzamientos`); solo administradores |
+| `/admin/agenda` | Sincronización con Ticketmaster, historial y curación de conciertos; solo administradores |
+| `/admin/contactos` | Contactos de prensa con búsqueda, filtro y descarga CSV/Excel; solo administradores |
+| `/admin/redactores` | Gestión de perfiles de redactor: alta, edición, contraseña, estado y borrado; solo administradores |
 | `/admin/cuenta` | Cambio de contraseña del usuario autenticado |
 | `**` | 404 real (status HTTP en SSR) |
 
@@ -97,6 +98,35 @@ mantiene el status real en SSR y añade buscador y un botón de noticia aleatori
 El panel (`/admin/**`) se renderiza en cliente (`RenderMode.Client`) y está protegido por
 `adminGuard`. `AuthService` mantiene el access token en memoria y restaura la sesión con la
 cookie de refresco; `authInterceptor` reintenta una vez tras refrescar.
+
+### Roles del panel
+
+`AuthService` expone `isAdmin` a partir del rol del usuario (`ADMIN` o `EDITOR`). La
+navegación del panel muestra todas las secciones al administrador y solo «Mis artículos» y
+«Cuenta» al redactor (además de «Ver el portal»); junto al nombre se muestra la etiqueta del
+rol en español («Administrador» o «Redactor»). `adminOnlyGuard` protege `radar`, `agenda`,
+`contactos` y `redactores`: si un redactor entra por URL directa, le redirige a
+`/admin/articulos`.
+
+- **Listado de artículos**: el administrador ve el título «Artículos» y todas las acciones
+  (Publicar, Despublicar, Archivar, Eliminar). El redactor ve «Mis artículos», sin botones
+  editoriales, con «Editar» en sus borradores y «Ver» en publicados y archivados. Los
+  filtros, la búsqueda y la paginación son iguales para ambos.
+- **Editor de artículo**: `isReadOnly` es `true` para un redactor cuando el artículo ya no
+  es un borrador. En solo lectura el formulario queda deshabilitado, la cabecera pasa a
+  «Ver artículo», la barra móvil ofrece «Volver a mis artículos» y se ocultan Publicar,
+  Archivar, Despublicar, el panel de difusión (`#social-panel`), «Zona peligrosa», el botón
+  «Redes» y «Restaurar»; los campos y acciones de portada también quedan deshabilitados u
+  ocultos. Un redactor con un borrador o un artículo nuevo ve un aviso de que sus cambios se
+  guardan como borrador; si el artículo es de solo lectura, el aviso lo indica. El
+  autoguardado y todas las acciones de escritura tienen guardas en el componente.
+- **Redactores (`/admin/redactores`)**: listado con búsqueda, filtros de rol (por defecto
+  `EDITOR`) y estado, y paginación de 20; alta (nombre 2–120, correo, contraseña 12–200),
+  edición inline, restablecer contraseña, desactivar (con confirmación) o reactivar y
+  eliminar (con confirmación). En el perfil propio se ocultan Desactivar y Eliminar, y en
+  los administradores se oculta Eliminar. Los estados de carga, error y aviso usan
+  `role="alert"` y `role="status"`. Los mismos límites se aplican en la API: las acciones
+  reservadas responden `403`.
 
 El editor incluye un panel de **difusión en redes** que genera, bajo demanda, variantes
 editables para X, Facebook, Instagram y WhatsApp. La API usa un proveedor compatible con
@@ -197,7 +227,7 @@ npm run e2e
 npm run lighthouse
 ```
 
-**Unitarios** (21 ficheros, 77 tests): portada con contenido, estado vacío y fallback al
+**Unitarios** (24 ficheros, 91 tests): portada con contenido, estado vacío y fallback al
 artículo más reciente, shell de la aplicación con el esqueleto de carga, servicio de
 navegación (retardo, cancelación, variantes y exclusión de `/admin`), pie con enlaces y
 copia del feed, cinta de última hora, botón de volver arriba, progreso de lectura, listado
@@ -208,16 +238,21 @@ sin filtro de formato, paginación y estados), 404 con buscador y noticia aleato
 de banda, agenda editorial con sincronización y curación, contactos de prensa,
 `NameListInput`, `SeoService` (canonical, `noindex`, JSON-LD de artículo, `ItemList` de agenda
 y Lanzamientos, migas y enlace de feed), interceptor de autenticación (Bearer solo en
-endpoints privados) y cambio de contraseña.
+endpoints privados), cambio de contraseña, `adminOnlyGuard` (permite a `ADMIN` y redirige a
+`/admin/articulos` a un `EDITOR`), página de redactores (listado por rol, alta, validación,
+edición, activar/desactivar, restablecer contraseña, borrado y protecciones del perfil
+propio y de administradores) y listado de artículos por rol («Mis artículos» sin acciones
+editoriales y «Editar»/«Ver» para el redactor; «Artículos» y todas las acciones para el
+administrador).
 
-**E2E** (Playwright, 33 tests) sobre Caddy + SSR + API + PostgreSQL en
+**E2E** (Playwright, 34 tests) sobre Caddy + SSR + API + PostgreSQL en
 `http://localhost:8088`:
 
 | Spec | Tests | Contenido |
 |---|---|---|
 | `e2e/public.spec.ts` | 15 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, esqueleto con una respuesta de API retrasada, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, copia de la URL del feed desde Noticias y el pie y `301` de feeds legados |
-| `e2e/admin.spec.ts` | 6 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar con selector de género y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa y agenda editorial |
-| `e2e/a11y.spec.ts` | 12 | axe WCAG 2.1 AA: 11 páginas públicas (incluidas Noticias y Lanzamientos) y el login + panel autenticado |
+| `e2e/admin.spec.ts` | 7 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar con selector de género y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa, agenda editorial y flujo de roles: el administrador crea un redactor, el redactor solo ve «Mis artículos»/«Cuenta», es redirigido desde `/admin/radar`, crea un borrador con portada sin botones editoriales ni panel de difusión, la API le responde `403` en publicar y en secciones de administración y `200` en sus artículos, el administrador publica, el redactor lo ve en solo lectura y el administrador elimina artículo y perfil |
+| `e2e/a11y.spec.ts` | 12 | axe WCAG 2.1 AA: 11 páginas públicas (incluidas Noticias y Lanzamientos) y el login + panel autenticado (incluida `/admin/redactores`) |
 
 **Accesibilidad**: `@axe-core/playwright` con `wcag2a`, `wcag2aa`, `wcag21a` y `wcag21aa`.
 Criterio: cero violaciones.
@@ -251,11 +286,11 @@ de ejemplo (JPG de Wikimedia Commons con crédito y licencia) a las noticias del
 src/app/
 ├── core/
 │   ├── api/           # modelos, ArticleApiService, AdminApiService, AuthService, problem.ts
-│   ├── auth/          # guard e interceptor
+│   ├── auth/          # adminGuard, adminOnlyGuard e interceptor
 │   ├── seo/           # SeoService y SITE_URL
 │   └── format.ts
 ├── features/
-│   ├── admin/         # login, layout, artículos, editor, radar, agenda, contactos y cuenta
+│   ├── admin/         # login, layout, artículos, editor, radar, agenda, contactos, users (redactores) y cuenta
 │   ├── agenda/        # agenda pública + resolver
 │   ├── articles/      # tarjeta, Noticias, detalle, resolvers
 │   ├── bands/         # ficha de banda + resolver
