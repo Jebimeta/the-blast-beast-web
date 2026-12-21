@@ -7,6 +7,44 @@ import type {
 
 export type AdminRole = 'ADMIN' | 'EDITOR';
 
+export type AdminUserStatus = 'ACTIVE' | 'DISABLED';
+
+export interface AdminUser {
+  id: number;
+  email: string;
+  displayName: string;
+  role: AdminRole;
+  status: AdminUserStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminUserPage {
+  content: AdminUser[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
+export interface AdminUserCreateRequest {
+  displayName: string;
+  email: string;
+  password: string;
+}
+
+export interface AdminUserUpdateRequest {
+  displayName: string;
+  email: string;
+  status: AdminUserStatus;
+}
+
+export interface AdminUserPasswordRequest {
+  password: string;
+}
+
 export interface AuthUser {
   id: number;
   email: string;

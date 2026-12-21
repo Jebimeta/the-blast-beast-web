@@ -10,7 +10,7 @@
     <div class="flex items-center gap-4">
       @if (user(); as user) {
         <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-          {{ user.displayName }} · {{ user.role }}
+          {{ user.displayName }} · {{ roleLabel(user.role) }}
         </p>
       }
       <button
@@ -35,36 +35,47 @@
             routerLinkActive="border-blood bg-surface-2 text-bone"
             class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
           >
-            Artículos
+            {{ isAdmin() ? 'Artículos' : 'Mis artículos' }}
           </a>
         </li>
-        <li>
-          <a
-            routerLink="/admin/radar"
-            routerLinkActive="border-blood bg-surface-2 text-bone"
-            class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
-          >
-            Radar
-          </a>
-        </li>
-        <li>
-          <a
-            routerLink="/admin/agenda"
-            routerLinkActive="border-blood bg-surface-2 text-bone"
-            class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
-          >
-            Agenda
-          </a>
-        </li>
-        <li>
-          <a
-            routerLink="/admin/contactos"
-            routerLinkActive="border-blood bg-surface-2 text-bone"
-            class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
-          >
-            Contactos
-          </a>
-        </li>
+        @if (isAdmin()) {
+          <li>
+            <a
+              routerLink="/admin/radar"
+              routerLinkActive="border-blood bg-surface-2 text-bone"
+              class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
+            >
+              Radar
+            </a>
+          </li>
+          <li>
+            <a
+              routerLink="/admin/agenda"
+              routerLinkActive="border-blood bg-surface-2 text-bone"
+              class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
+            >
+              Agenda
+            </a>
+          </li>
+          <li>
+            <a
+              routerLink="/admin/contactos"
+              routerLinkActive="border-blood bg-surface-2 text-bone"
+              class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
+            >
+              Contactos
+            </a>
+          </li>
+          <li>
+            <a
+              routerLink="/admin/redactores"
+              routerLinkActive="border-blood bg-surface-2 text-bone"
+              class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
+            >
+              Redactores
+            </a>
+          </li>
+        }
         <li>
           <a
             routerLink="/admin/cuenta"

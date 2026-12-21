@@ -1,0 +1,419 @@
+<section>
+  <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+    <div>
+      <p class="eyebrow">Redacción</p>
+      <h1 class="mt-2 font-display text-3xl uppercase leading-none sm:text-4xl">Redactores</h1>
+      <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+        {{ totalElements() }} en total
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-primary !px-4 !py-2.5 !text-xs"
+      [attr.aria-expanded]="showCreate()"
+      (click)="toggleCreate()"
+    >
+      {{ showCreate() ? 'Cerrar' : '+ Nuevo redactor' }}
+    </button>
+  </div>
+
+  <p class="mt-5 rounded-md border border-line bg-surface px-4 py-3 text-xs text-muted">
+    Los perfiles de redactor solo pueden crear y editar sus propios borradores. Publicar,
+    despublicar, archivar y eliminar sigue reservado a administración.
+  </p>
+
+  @if (showCreate()) {
+    <form
+      class="card mt-6 space-y-4"
+      [formGroup]="createForm"
+      (ngSubmit)="submitCreate()"
+      novalidate
+    >
+      <p class="font-display text-sm uppercase tracking-wider">Nuevo redactor</p>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label
+            for="new-display-name"
+            class="mb-2 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+            >Nombre</label
+          >
+          <input
+            id="new-display-name"
+            type="text"
+            formControlName="displayName"
+            autocomplete="off"
+            class="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm text-bone outline-none transition focus:border-blood"
+          />
+          @if (createForm.controls.displayName.touched && createForm.controls.displayName.invalid) {
+            <p class="mt-2 text-xs text-blood-soft">
+              El nombre debe tener entre 2 y 120 caracteres.
+            </p>
+          }
+        </div>
+
+        <div>
+          <label
+            for="new-email"
+            class="mb-2 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+            >Correo</label
+          >
+          <input
+            id="new-email"
+            type="email"
+            formControlName="email"
+            autocomplete="off"
+            class="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm text-bone outline-none transition focus:border-blood"
+          />
+          @if (createForm.controls.email.touched && createForm.controls.email.invalid) {
+            <p class="mt-2 text-xs text-blood-soft">Introduce un correo válido.</p>
+          }
+        </div>
+
+        <div class="sm:col-span-2">
+          <label
+            for="new-password"
+            class="mb-2 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+            >Contraseña inicial</label
+          >
+          <input
+            id="new-password"
+            type="password"
+            formControlName="password"
+            autocomplete="new-password"
+            class="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm text-bone outline-none transition focus:border-blood sm:max-w-sm"
+          />
+          <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+            Mínimo 12 caracteres.
+          </p>
+          @if (createForm.controls.password.touched && createForm.controls.password.invalid) {
+            <p class="mt-2 text-xs text-blood-soft">
+              La contraseña debe tener entre 12 y 200 caracteres.
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          class="btn-primary min-h-10 !px-4 !py-2.5 !text-xs disabled:opacity-40"
+          [disabled]="creating()"
+        >
+          {{ creating() ? 'Creando…' : 'Crear redactor' }}
+        </button>
+        <button
+          type="button"
+          class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs"
+          (click)="cancelCreate()"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  }
+
+  <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <label class="sr-only" for="users-search">Buscar perfiles</label>
+    <input
+      id="users-search"
+      type="search"
+      [formControl]="search"
+      placeholder="Buscar por nombre o correo…"
+      class="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm text-bone outline-none transition placeholder:text-muted/70 focus:border-blood sm:max-w-xs"
+    />
+
+    <label class="sr-only" for="users-role">Rol</label>
+    <select
+      id="users-role"
+      [value]="role()"
+      (change)="changeRole($event)"
+      class="rounded-md border border-line bg-ink px-4 py-2.5 font-mono text-xs text-bone outline-none transition focus:border-blood"
+    >
+      <option value="EDITOR">Redactores</option>
+      <option value="ADMIN">Administradores</option>
+      <option value="">Todos los roles</option>
+    </select>
+
+    <label class="sr-only" for="users-status">Estado</label>
+    <select
+      id="users-status"
+      [value]="status()"
+      (change)="changeStatus($event)"
+      class="rounded-md border border-line bg-ink px-4 py-2.5 font-mono text-xs text-bone outline-none transition focus:border-blood"
+    >
+      <option value="">Todos los estados</option>
+      <option value="ACTIVE">Activos</option>
+      <option value="DISABLED">Desactivados</option>
+    </select>
+
+    @if (hasFilters()) {
+      <button
+        type="button"
+        class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs"
+        (click)="clearFilters()"
+      >
+        Limpiar filtros
+      </button>
+    }
+  </div>
+
+  @if (error()) {
+    <p
+      class="mt-5 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft"
+      role="alert"
+    >
+      {{ error() }}
+    </p>
+  }
+  @if (notice()) {
+    <p
+      class="mt-5 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
+      role="status"
+    >
+      {{ notice() }}
+    </p>
+  }
+
+  @if (loading()) {
+    <p class="mt-10 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+      Cargando perfiles…
+    </p>
+  } @else if (users().length === 0) {
+    <div class="mt-8 rounded-xl border border-line bg-surface p-8">
+      <p class="font-display text-lg uppercase tracking-wide">No hay perfiles</p>
+      <p class="mt-2 text-sm text-muted">
+        @if (hasFilters()) {
+          Cambia los filtros o limpia la búsqueda para ver otros perfiles.
+        } @else {
+          Todavía no hay redactores. Crea el primero desde «Nuevo redactor».
+        }
+      </p>
+    </div>
+  } @else {
+    <ul class="mt-6 divide-y divide-line border-y border-line">
+      @for (user of users(); track user.id) {
+        <li class="py-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="font-display text-lg uppercase leading-tight">
+                  {{ user.displayName }}
+                </p>
+                @if (isSelf(user)) {
+                  <span
+                    class="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-muted"
+                    >Tú</span
+                  >
+                }
+                <span
+                  class="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-muted"
+                  >{{ roleLabel(user.role) }}</span
+                >
+                <span
+                  class="rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em]"
+                  [class]="statusClass(user.status)"
+                  >{{ statusLabel(user.status) }}</span
+                >
+              </div>
+
+              <p class="mt-1 break-all text-sm text-muted">{{ user.email }}</p>
+              <p class="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
+                Alta {{ date(user.createdAt) }} · Actualizado
+                {{ date(user.updatedAt) }}
+              </p>
+            </div>
+
+            @if (editingId() !== user.id && resetId() !== user.id) {
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  class="inline-flex min-h-10 items-center justify-center rounded-md border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-bone transition hover:border-muted hover:bg-surface-2 disabled:opacity-40"
+                  [disabled]="busyId() !== null"
+                  (click)="startEdit(user)"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex min-h-10 items-center justify-center rounded-md border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:border-muted hover:bg-surface-2 disabled:opacity-40"
+                  [disabled]="busyId() !== null"
+                  (click)="startReset(user)"
+                >
+                  Restablecer contraseña
+                </button>
+                @if (!isSelf(user)) {
+                  <button
+                    type="button"
+                    class="inline-flex min-h-10 items-center justify-center rounded-md border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition disabled:opacity-40"
+                    [class]="
+                      user.status === 'ACTIVE'
+                        ? 'border-amber-500/40 text-amber-300 hover:bg-amber-500/10'
+                        : 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10'
+                    "
+                    [disabled]="busyId() !== null"
+                    (click)="toggleStatus(user)"
+                  >
+                    {{ user.status === 'ACTIVE' ? 'Desactivar' : 'Reactivar' }}
+                  </button>
+                }
+                @if (user.role !== 'ADMIN' && !isSelf(user)) {
+                  <button
+                    type="button"
+                    class="inline-flex min-h-10 items-center justify-center rounded-md border border-blood/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-blood-soft transition hover:bg-blood/10 disabled:opacity-40"
+                    [disabled]="busyId() !== null"
+                    (click)="remove(user)"
+                  >
+                    Eliminar
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          @if (editingId() === user.id) {
+            <form
+              class="mt-4 grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2"
+              [formGroup]="editForm"
+              (ngSubmit)="saveEdit(user)"
+              novalidate
+            >
+              <div>
+                <label
+                  [for]="'edit-name-' + user.id"
+                  class="mb-2 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+                  >Nombre</label
+                >
+                <input
+                  [id]="'edit-name-' + user.id"
+                  type="text"
+                  formControlName="displayName"
+                  autocomplete="off"
+                  class="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm text-bone outline-none transition focus:border-blood"
+                />
+                @if (
+                  editForm.controls.displayName.touched && editForm.controls.displayName.invalid
+                ) {
+                  <p class="mt-2 text-xs text-blood-soft">
+                    El nombre debe tener entre 2 y 120 caracteres.
+                  </p>
+                }
+              </div>
+
+              <div>
+                <label
+                  [for]="'edit-email-' + user.id"
+                  class="mb-2 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+                  >Correo</label
+                >
+                <input
+                  [id]="'edit-email-' + user.id"
+                  type="email"
+                  formControlName="email"
+                  autocomplete="off"
+                  class="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm text-bone outline-none transition focus:border-blood"
+                />
+                @if (editForm.controls.email.touched && editForm.controls.email.invalid) {
+                  <p class="mt-2 text-xs text-blood-soft">Introduce un correo válido.</p>
+                }
+              </div>
+
+              <div class="flex flex-wrap gap-2 sm:col-span-2">
+                <button
+                  type="submit"
+                  class="btn-primary min-h-10 !px-4 !py-2.5 !text-xs disabled:opacity-40"
+                  [disabled]="busyId() !== null"
+                >
+                  {{ busyId() === user.id ? 'Guardando…' : 'Guardar cambios' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs"
+                  (click)="cancelEdit()"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          }
+
+          @if (resetId() === user.id) {
+            <form
+              class="mt-4 grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto]"
+              [formGroup]="resetForm"
+              (ngSubmit)="submitReset(user)"
+              novalidate
+            >
+              <div>
+                <label
+                  [for]="'reset-password-' + user.id"
+                  class="mb-2 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+                  >Nueva contraseña</label
+                >
+                <input
+                  [id]="'reset-password-' + user.id"
+                  type="password"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  class="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm text-bone outline-none transition focus:border-blood"
+                />
+                <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                  Mínimo 12 caracteres. Se cerrarán sus sesiones abiertas.
+                </p>
+                @if (resetForm.controls.password.touched && resetForm.controls.password.invalid) {
+                  <p class="mt-2 text-xs text-blood-soft">
+                    La contraseña debe tener entre 12 y 200 caracteres.
+                  </p>
+                }
+              </div>
+
+              <div class="flex flex-wrap items-end gap-2">
+                <button
+                  type="submit"
+                  class="btn-primary min-h-10 !px-4 !py-2.5 !text-xs disabled:opacity-40"
+                  [disabled]="busyId() !== null"
+                >
+                  {{ busyId() === user.id ? 'Guardando…' : 'Guardar contraseña' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs"
+                  (click)="cancelReset()"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (totalPages() > 1) {
+      <nav aria-label="Paginación de perfiles" class="mt-8 flex items-center justify-between">
+        <button
+          type="button"
+          class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="!hasPrev()"
+          (click)="go(page() - 1)"
+        >
+          ← Anterior
+        </button>
+
+        <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          {{ page() + 1 }} / {{ totalPages() }}
+        </span>
+
+        <button
+          type="button"
+          class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="!hasNext()"
+          (click)="go(page() + 1)"
+        >
+          Siguiente →
+        </button>
+      </nav>
+    }
+  }
+</section>

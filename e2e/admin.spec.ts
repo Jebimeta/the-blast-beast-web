@@ -253,6 +253,243 @@ test.describe('Redacción', () => {
     );
   });
 
+  test('el administrador gestiona redactores y un redactor solo redacta borradores', async ({
+    page,
+    browser,
+    baseURL,
+    request,
+  }) => {
+    test.setTimeout(120_000);
+    const stamp = Date.now();
+    const editorName = `Redactor e2e ${stamp}`;
+    const editorEmail = `redactor.e2e.${stamp}@theblastbeast.com`;
+    const editorPassword = 'RedactorE2E2026!';
+    const articleTitle = `Borrador e2e redactor ${stamp}`;
+
+    // El administrador crea el perfil de redactor desde el panel.
+    await loginAsAdmin(page);
+    await page
+      .getByRole('navigation', { name: 'Navegación de redacción' })
+      .getByRole('link', { name: 'Redactores', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/redactores$/);
+    await expect(
+      page.getByRole('heading', { name: 'Redactores', exact: true }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: '+ Nuevo redactor' }).click();
+    await page.getByLabel('Nombre', { exact: true }).fill(editorName);
+    await page.getByLabel('Correo', { exact: true }).fill(editorEmail);
+    await page.getByLabel('Contraseña inicial').fill(editorPassword);
+    await page.getByRole('button', { name: 'Crear redactor' }).click();
+    await expect(
+      page.getByText(`Redactor creado: ${editorName}`),
+    ).toBeVisible();
+    await expect(page.locator('li', { hasText: editorEmail })).toBeVisible();
+
+    // El redactor entra en otro navegador: solo ve sus artículos y su cuenta.
+    const editorContext = await browser.newContext({
+      baseURL: baseURL ?? 'http://localhost:8088',
+      locale: 'es-ES',
+    });
+    const editorPage = await editorContext.newPage();
+    let articleUrl = '';
+    try {
+      await editorPage.goto('/admin/login');
+      await editorPage.getByLabel('Correo').fill(editorEmail);
+      await editorPage.getByLabel('Contraseña', { exact: true }).fill(editorPassword);
+      await editorPage.getByRole('button', { name: 'Entrar' }).click();
+      await expect(editorPage).toHaveURL(/\/admin\/articulos$/);
+      await expect(
+        editorPage.getByRole('heading', { name: 'Mis artículos', exact: true }),
+      ).toBeVisible();
+
+      const editorNav = editorPage.getByRole('navigation', {
+        name: 'Navegación de redacción',
+      });
+      await expect(
+        editorNav.getByRole('link', { name: 'Mis artículos', exact: true }),
+      ).toBeVisible();
+      await expect(
+        editorNav.getByRole('link', { name: 'Cuenta', exact: true }),
+      ).toBeVisible();
+      await expect(editorNav.getByRole('link')).toHaveCount(3);
+      for (const adminSection of ['Radar', 'Agenda', 'Contactos', 'Redactores']) {
+        await expect(
+          editorNav.getByRole('link', { name: adminSection, exact: true }),
+        ).toHaveCount(0);
+      }
+
+      // Por URL directa a una sección de administración vuelve a sus artículos.
+      await editorPage.goto('/admin/radar');
+      await expect(editorPage).toHaveURL(/\/admin\/articulos$/);
+      await expect(
+        editorPage.getByRole('heading', { name: 'Mis artículos', exact: true }),
+      ).toBeVisible();
+
+      // Crea un borrador sin botones editoriales ni panel de difusión.
+      await editorPage
+        .getByRole('link', { name: '+ Nuevo artículo' })
+        .click();
+      await expect(editorPage).toHaveURL(/\/admin\/articulos\/nuevo$/);
+      await expect(
+        editorPage.getByRole('button', { name: 'Publicar', exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        editorPage.getByRole('button', { name: 'Archivar', exact: true }),
+      ).toHaveCount(0);
+      await expect(editorPage.locator('#social-panel')).toHaveCount(0);
+      await expect(
+        editorPage.getByText('Zona peligrosa', { exact: false }),
+      ).toHaveCount(0);
+
+      await editorPage.getByLabel('Titular').fill(articleTitle);
+      await editorPage
+        .getByLabel('Entradilla')
+        .fill(`Entradilla de la prueba e2e ${stamp}.`);
+      await editorPage
+        .getByLabel('Cuerpo (Markdown)')
+        .fill(`## Borrador del redactor\n\nContenido e2e ${stamp}.`);
+      await editorPage
+        .locator('#categoryId')
+        .selectOption({ label: 'Noticias' });
+      await editorPage
+        .getByLabel('Imagen de portada')
+        .setInputFiles('e2e/fixtures/portada.png');
+      await expect(editorPage.locator('#cover-panel img')).toBeVisible();
+      await editorPage
+        .getByLabel('Texto alternativo')
+        .fill(`Portada e2e ${stamp}`);
+      await expect(
+        editorPage.getByText('Como redactor, los cambios se guardan como borrador.', {
+          exact: false,
+        }),
+      ).toBeVisible();
+
+      await editorPage
+        .getByRole('button', { name: 'Guardar borrador', exact: true })
+        .first()
+        .click();
+      await expect(editorPage).toHaveURL(/\/admin\/articulos\/\d+$/);
+      await expect(
+        editorPage.getByRole('heading', { name: 'Editar artículo', exact: true }),
+      ).toBeVisible();
+      await expect(editorPage.getByLabel('Titular')).toHaveValue(articleTitle);
+      articleUrl = editorPage.url();
+      const articleId = Number(articleUrl.match(/\/(\d+)$/)?.[1]);
+      expect(articleId).toBeGreaterThan(0);
+
+      // La API también bloquea las acciones de administración para el redactor.
+      const editorLogin = await request.post('/api/v1/auth/login', {
+        data: { email: editorEmail, password: editorPassword },
+      });
+      expect(editorLogin.status()).toBe(200);
+      const { accessToken } = (await editorLogin.json()) as {
+        accessToken: string;
+      };
+      const authHeaders = { Authorization: `Bearer ${accessToken}` };
+
+      const forbiddenPublish = await request.post(
+        `/api/v1/admin/articles/${articleId}/publish`,
+        { headers: authHeaders },
+      );
+      expect(forbiddenPublish.status()).toBe(403);
+      const forbiddenUsers = await request.get('/api/v1/admin/users', {
+        headers: authHeaders,
+      });
+      expect(forbiddenUsers.status()).toBe(403);
+      const forbiddenReleases = await request.get('/api/v1/admin/releases', {
+        headers: authHeaders,
+      });
+      expect(forbiddenReleases.status()).toBe(403);
+      const ownArticles = await request.get('/api/v1/admin/articles', {
+        headers: authHeaders,
+      });
+      expect(ownArticles.status()).toBe(200);
+      const ownArticlesBody = (await ownArticles.json()) as {
+        content: { id: number }[];
+      };
+      expect(ownArticlesBody.content.map((article) => article.id)).toEqual([
+        articleId,
+      ]);
+
+      // El administrador publica el borrador del redactor.
+      await page.goto(articleUrl);
+      await page
+        .getByRole('button', { name: 'Publicar', exact: true })
+        .click();
+      await expect(
+        page.getByText('Artículo publicado', { exact: true }),
+      ).toBeVisible();
+
+      // El redactor lo ve en solo lectura: sin editar, publicar, archivar,
+      // eliminar, restaurar ni difundir.
+      await editorPage.goto(articleUrl);
+      await expect(
+        editorPage.getByRole('heading', { name: 'Ver artículo', exact: true }),
+      ).toBeVisible();
+      await expect(
+        editorPage.getByText(
+          'Este artículo ya no es un borrador y se muestra en solo lectura.',
+          { exact: false },
+        ),
+      ).toBeVisible();
+      await expect(editorPage.getByLabel('Titular')).toBeDisabled();
+      await expect(
+        editorPage.getByRole('button', { name: 'Guardar borrador', exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        editorPage.getByRole('button', { name: 'Publicar', exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        editorPage.getByRole('button', { name: 'Archivar', exact: true }),
+      ).toHaveCount(0);
+      await expect(editorPage.locator('#social-panel')).toHaveCount(0);
+      await expect(editorPage.getByText('Zona peligrosa')).toHaveCount(0);
+      await expect(editorPage.getByLabel('Texto alternativo')).toBeDisabled();
+      await expect(editorPage.getByLabel('Imagen de portada')).toBeDisabled();
+      await editorPage.getByRole('button', { name: 'Ver', exact: true }).click();
+      await expect(
+        editorPage.locator('aside').getByText(articleTitle, { exact: true }).first(),
+      ).toBeVisible();
+      await expect(
+        editorPage.getByRole('button', { name: 'Restaurar', exact: true }),
+      ).toHaveCount(0);
+
+      await editorPage.goto('/admin/articulos');
+      const editorRow = editorPage.locator('li', { hasText: articleTitle });
+      await expect(editorRow).toBeVisible();
+      await expect(
+        editorRow.getByRole('link', { name: 'Ver', exact: true }),
+      ).toBeVisible();
+      await expect(
+        editorRow.getByRole('link', { name: 'Editar', exact: true }),
+      ).toHaveCount(0);
+    } finally {
+      await editorContext.close();
+    }
+
+    // Limpieza: el administrador elimina el artículo y después el perfil.
+    await page.goto(articleUrl);
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Eliminar artículo' }).click();
+    await expect(page).toHaveURL(/\/admin\/articulos$/);
+    await expect(page.getByText(articleTitle)).toHaveCount(0);
+
+    await page.goto('/admin/redactores');
+    await page.locator('#users-search').fill(editorEmail);
+    const redactorRow = page.locator('li', { hasText: editorEmail });
+    await expect(redactorRow).toBeVisible();
+    page.once('dialog', (dialog) => dialog.accept());
+    await redactorRow
+      .getByRole('button', { name: 'Eliminar', exact: true })
+      .click();
+    await expect(
+      page.getByText(`Perfil eliminado: ${editorName}`),
+    ).toBeVisible();
+    await expect(page.locator('li', { hasText: editorEmail })).toHaveCount(0);
+  });
+
   test('la agenda editorial carga y sincroniza sin clave', async ({ page }) => {
     await loginAsAdmin(page);
     await page

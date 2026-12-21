@@ -16,6 +16,7 @@ import type {
   AdminArticleStatus,
   AdminArticleSummary,
 } from '../../../core/api/admin.models';
+import { AuthService } from '../../../core/api/auth.service';
 import { problemMessage } from '../../../core/api/problem';
 import { formatShortDate } from '../../../core/format';
 
@@ -39,8 +40,10 @@ const STATUS_CLASSES: Record<AdminArticleStatus, string> = {
 })
 export class AdminArticlesPage implements OnInit {
   private readonly api = inject(AdminApiService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly isAdmin = this.auth.isAdmin;
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly status = signal<AdminArticleStatus | ''>('');
   protected readonly articles = signal<AdminArticleSummary[]>([]);

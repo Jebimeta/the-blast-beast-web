@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">Redacción</p>
       <h1 class="mt-2 font-display text-3xl uppercase leading-none sm:text-4xl">
-        Artículos
+        {{ isAdmin() ? 'Artículos' : 'Mis artículos' }}
       </h1>
       <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
         {{ totalElements() }} en total
@@ -58,7 +58,11 @@
     <div class="mt-8 rounded-xl border border-line bg-surface p-8">
       <p class="font-display text-lg uppercase tracking-wide">No hay artículos</p>
       <p class="mt-2 text-sm text-muted">
-        Cambia los filtros o crea la primera noticia desde el botón «Nuevo artículo».
+        @if (isAdmin()) {
+          Cambia los filtros o crea la primera noticia desde el botón «Nuevo artículo».
+        } @else {
+          Cambia los filtros o empieza tu primer borrador desde el botón «Nuevo artículo».
+        }
       </p>
     </div>
   } @else {
@@ -116,47 +120,49 @@
                 [routerLink]="['/admin/articulos', article.id]"
                 class="inline-flex min-h-10 items-center justify-center rounded-md border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-bone transition hover:border-muted hover:bg-surface-2"
               >
-                Editar
+                {{ isAdmin() || article.status === 'draft' ? 'Editar' : 'Ver' }}
               </a>
 
-              @if (article.status === 'draft') {
+              @if (isAdmin()) {
+                @if (article.status === 'draft') {
+                  <button
+                    type="button"
+                    class="inline-flex min-h-10 items-center justify-center rounded-md border border-emerald-500/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-300 transition hover:bg-emerald-500/10 disabled:opacity-40"
+                    [disabled]="busyId() !== null"
+                    (click)="publish(article)"
+                  >
+                    Publicar
+                  </button>
+                }
+                @if (article.status === 'published') {
+                  <button
+                    type="button"
+                    class="inline-flex min-h-10 items-center justify-center rounded-md border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:bg-surface-2 disabled:opacity-40"
+                    [disabled]="busyId() !== null"
+                    (click)="unpublish(article)"
+                  >
+                    Despublicar
+                  </button>
+                }
+                @if (article.status !== 'archived') {
+                  <button
+                    type="button"
+                    class="inline-flex min-h-10 items-center justify-center rounded-md border border-amber-500/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-amber-300 transition hover:bg-amber-500/10 disabled:opacity-40"
+                    [disabled]="busyId() !== null"
+                    (click)="archive(article)"
+                  >
+                    Archivar
+                  </button>
+                }
                 <button
                   type="button"
-                  class="inline-flex min-h-10 items-center justify-center rounded-md border border-emerald-500/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-300 transition hover:bg-emerald-500/10 disabled:opacity-40"
+                  class="inline-flex min-h-10 items-center justify-center rounded-md border border-blood/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-blood-soft transition hover:bg-blood/10 disabled:opacity-40"
                   [disabled]="busyId() !== null"
-                  (click)="publish(article)"
+                  (click)="remove(article)"
                 >
-                  Publicar
+                  Eliminar
                 </button>
               }
-              @if (article.status === 'published') {
-                <button
-                  type="button"
-                  class="inline-flex min-h-10 items-center justify-center rounded-md border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:bg-surface-2 disabled:opacity-40"
-                  [disabled]="busyId() !== null"
-                  (click)="unpublish(article)"
-                >
-                  Despublicar
-                </button>
-              }
-              @if (article.status !== 'archived') {
-                <button
-                  type="button"
-                  class="inline-flex min-h-10 items-center justify-center rounded-md border border-amber-500/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-amber-300 transition hover:bg-amber-500/10 disabled:opacity-40"
-                  [disabled]="busyId() !== null"
-                  (click)="archive(article)"
-                >
-                  Archivar
-                </button>
-              }
-              <button
-                type="button"
-                class="inline-flex min-h-10 items-center justify-center rounded-md border border-blood/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-blood-soft transition hover:bg-blood/10 disabled:opacity-40"
-                [disabled]="busyId() !== null"
-                (click)="remove(article)"
-              >
-                Eliminar
-              </button>
             </div>
           </div>
         </li>

@@ -6,6 +6,13 @@ import type {
   AdminArticleDetail,
   AdminArticlePage,
   AdminArticleStatus,
+  AdminRole,
+  AdminUser,
+  AdminUserCreateRequest,
+  AdminUserPage,
+  AdminUserPasswordRequest,
+  AdminUserStatus,
+  AdminUserUpdateRequest,
   ArticleCoverUpdateRequest,
   ArticleRevision,
   ArticleWriteRequest,
@@ -23,6 +30,14 @@ export interface AdminArticleQuery {
   size?: number;
   status?: AdminArticleStatus;
   q?: string;
+}
+
+export interface AdminUserQuery {
+  page?: number;
+  size?: number;
+  q?: string;
+  role?: AdminRole;
+  status?: AdminUserStatus;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -221,5 +236,50 @@ export class AdminApiService {
     return this.http.get<PressContactList>(
       `${this.baseUrl}/api/v1/admin/press-contacts`,
     );
+  }
+
+  // Perfiles de redacción ---------------------------------------------
+  listUsers(query: AdminUserQuery = {}): Observable<AdminUserPage> {
+    let params = new HttpParams();
+    if (query.page !== undefined) {
+      params = params.set('page', query.page);
+    }
+    if (query.size !== undefined) {
+      params = params.set('size', query.size);
+    }
+    if (query.q) {
+      params = params.set('q', query.q);
+    }
+    if (query.role) {
+      params = params.set('role', query.role);
+    }
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+    return this.http.get<AdminUserPage>(`${this.baseUrl}/api/v1/admin/users`, {
+      params,
+    });
+  }
+
+  createUser(request: AdminUserCreateRequest): Observable<AdminUser> {
+    return this.http.post<AdminUser>(`${this.baseUrl}/api/v1/admin/users`, request);
+  }
+
+  updateUser(id: number, request: AdminUserUpdateRequest): Observable<AdminUser> {
+    return this.http.put<AdminUser>(
+      `${this.baseUrl}/api/v1/admin/users/${id}`,
+      request,
+    );
+  }
+
+  resetUserPassword(id: number, request: AdminUserPasswordRequest): Observable<void> {
+    return this.http.post<void>(
+      `${this.baseUrl}/api/v1/admin/users/${id}/password`,
+      request,
+    );
+  }
+
+  deleteUser(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/api/v1/admin/users/${id}`);
   }
 }

@@ -20,6 +20,7 @@ export class AuthService {
 
   readonly user = this.userSignal.asReadonly();
   readonly isAuthenticated = computed(() => this.accessTokenSignal() !== null);
+  readonly isAdmin = computed(() => this.userSignal()?.role === 'ADMIN');
 
   accessToken(): string | null {
     return this.accessTokenSignal();

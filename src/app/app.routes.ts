@@ -6,6 +6,7 @@ import {
   type UrlTree,
 } from '@angular/router';
 import { adminGuard } from './core/auth/admin.guard';
+import { adminOnlyGuard } from './core/auth/admin-only.guard';
 import {
   articleDetailResolver,
   articleListResolver,
@@ -184,6 +185,7 @@ export const routes: Routes = [
       {
         path: 'radar',
         title: 'Radar de lanzamientos — Redacción',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/admin/releases/admin-release-page').then(
             (m) => m.AdminReleasePage,
@@ -192,6 +194,7 @@ export const routes: Routes = [
       {
         path: 'agenda',
         title: 'Agenda — Redacción',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/admin/agenda/admin-agenda-page').then(
             (m) => m.AdminAgendaPage,
@@ -200,9 +203,19 @@ export const routes: Routes = [
       {
         path: 'contactos',
         title: 'Contactos — Redacción',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/admin/press-contacts/admin-press-contacts-page').then(
             (m) => m.AdminPressContactsPage,
+          ),
+      },
+      {
+        path: 'redactores',
+        title: 'Redactores — Redacción',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./features/admin/users/admin-users-page').then(
+            (m) => m.AdminUsersPage,
           ),
       },
       {

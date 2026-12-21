@@ -4,11 +4,17 @@
       <a
         routerLink="/admin/articulos"
         class="inline-flex min-h-10 items-center font-mono text-[11px] uppercase tracking-[0.16em] text-muted hover:text-bone"
-        >← Artículos</a
+        >← {{ isAdmin() ? 'Artículos' : 'Mis artículos' }}</a
       >
       <div class="mt-2 flex flex-wrap items-center gap-3">
         <h1 class="font-display text-2xl uppercase leading-none sm:text-3xl">
-          {{ isNew() ? 'Nuevo artículo' : 'Editar artículo' }}
+          {{
+            isNew()
+              ? 'Nuevo artículo'
+              : isReadOnly()
+                ? 'Ver artículo'
+                : 'Editar artículo'
+          }}
         </h1>
         <span
           class="rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em]"
@@ -35,6 +41,20 @@
       Cargando artículo…
     </p>
   } @else {
+    @if (!isAdmin()) {
+      <p
+        class="mt-5 rounded-md border border-line bg-surface px-4 py-3 text-sm text-muted"
+        role="note"
+      >
+        @if (isReadOnly()) {
+          Este artículo ya no es un borrador y se muestra en solo lectura. Un
+          administrador debe reabrirlo para que puedas editarlo.
+        } @else {
+          Como redactor, los cambios se guardan como borrador. Un administrador
+          lo revisará y decidirá cuándo publicarlo.
+        }
+      </p>
+    }
     @if (error()) {
       <p class="mt-5 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft">
         {{ error() }}
@@ -184,45 +204,60 @@
           </p>
 
           <div class="mt-4 space-y-2">
-            <button
-              type="submit"
-              class="btn-primary min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm"
-              [disabled]="saving()"
-            >
-              {{ saving() ? 'Guardando…' : 'Guardar borrador' }}
-            </button>
-
-            @if (status() !== 'published') {
+            @if (isAdmin()) {
               <button
-                type="button"
-                class="min-h-10 w-full rounded-md border border-emerald-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/10 disabled:opacity-40"
-                [disabled]="publishing()"
-                (click)="publish()"
+                type="submit"
+                class="btn-primary min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm"
+                [disabled]="saving()"
               >
-                {{ publishing() ? 'Publicando…' : 'Publicar' }}
+                {{ saving() ? 'Guardando…' : 'Guardar borrador' }}
               </button>
+
+              @if (status() !== 'published') {
+                <button
+                  type="button"
+                  class="min-h-10 w-full rounded-md border border-emerald-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/10 disabled:opacity-40"
+                  [disabled]="publishing()"
+                  (click)="publish()"
+                >
+                  {{ publishing() ? 'Publicando…' : 'Publicar' }}
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="btn-ghost min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm"
+                  (click)="unpublish()"
+                >
+                  Despublicar
+                </button>
+              }
+
+              @if (status() !== 'archived') {
+                <button
+                  type="button"
+                  class="min-h-10 w-full rounded-md border border-amber-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-amber-300 transition hover:bg-amber-500/10"
+                  (click)="archive()"
+                >
+                  Archivar
+                </button>
+              }
+            } @else if (isReadOnly()) {
+              <p class="rounded-md border border-line px-3 py-2 text-sm text-muted">
+                Solo lectura. No puedes modificar este artículo.
+              </p>
             } @else {
               <button
-                type="button"
-                class="btn-ghost min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm"
-                (click)="unpublish()"
+                type="submit"
+                class="btn-primary min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm"
+                [disabled]="saving()"
               >
-                Despublicar
-              </button>
-            }
-
-            @if (status() !== 'archived') {
-              <button
-                type="button"
-                class="min-h-10 w-full rounded-md border border-amber-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-amber-300 transition hover:bg-amber-500/10"
-                (click)="archive()"
-              >
-                Archivar
+                {{ saving() ? 'Guardando…' : 'Guardar borrador' }}
               </button>
             }
           </div>
         </div>
 
+        @if (isAdmin()) {
         <div id="social-panel" class="card scroll-mt-4 !p-6">
           <div class="flex items-start justify-between gap-3">
             <div>
@@ -341,6 +376,7 @@
             }
           }
         </div>
+        }
 
         <div class="card !p-6">
           <p class="font-display text-sm uppercase tracking-wider">Clasificación</p>
@@ -424,7 +460,7 @@
             id="coverFile"
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
-            [disabled]="coverBusy()"
+            [disabled]="coverBusy() || isReadOnly()"
             (change)="onCoverSelected($event)"
             class="mt-2 block w-full cursor-pointer rounded-md border border-line bg-ink px-3 py-2 text-sm text-bone outline-none transition file:mr-3 file:rounded file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:font-mono file:text-[10px] file:uppercase file:tracking-[0.14em] file:text-bone focus:border-blood disabled:opacity-40"
           />
@@ -442,8 +478,9 @@
             type="text"
             maxlength="300"
             [value]="coverAlt()"
+            [disabled]="isReadOnly()"
             (input)="updateCoverAlt($event)"
-            class="mt-2 w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-bone outline-none transition focus:border-blood"
+            class="mt-2 w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-bone outline-none transition focus:border-blood disabled:cursor-not-allowed disabled:opacity-60"
           />
           <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
             Describe la imagen; si lo dejas vacío se usa el titular.
@@ -459,8 +496,9 @@
             type="text"
             maxlength="200"
             [value]="coverCredit()"
+            [disabled]="isReadOnly()"
             (input)="updateCoverCredit($event)"
-            class="mt-2 w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-bone outline-none transition focus:border-blood"
+            class="mt-2 w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-bone outline-none transition focus:border-blood disabled:cursor-not-allowed disabled:opacity-60"
           />
 
           @if (coverFile()) {
@@ -473,42 +511,44 @@
             </p>
           }
 
-          <div class="mt-4 flex flex-wrap gap-2">
-            @if (coverFile() && !isNew()) {
-              <button
-                type="button"
-                class="btn-ghost min-h-10 !px-3 !py-2 !text-sm"
-                [disabled]="coverBusy()"
-                (click)="uploadCover()"
-              >
-                {{ coverBusy() ? 'Subiendo…' : 'Subir portada' }}
-              </button>
-            }
-            @if (cover() && !coverFile()) {
-              <button
-                type="button"
-                class="btn-ghost min-h-10 !px-3 !py-2 !text-sm"
-                [disabled]="coverBusy() || !coverMetadataDirty()"
-                (click)="saveCoverMetadata()"
-              >
-                Guardar datos
-              </button>
-            }
-            @if (cover() || coverFile()) {
-              <button
-                type="button"
-                class="min-h-10 rounded-md border border-line px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:border-blood hover:text-bone disabled:opacity-40"
-                [disabled]="coverBusy()"
-                (click)="removeCover()"
-              >
-                {{
-                  coverFile() && !cover()
-                    ? 'Descartar selección'
-                    : 'Quitar portada'
-                }}
-              </button>
-            }
-          </div>
+          @if (!isReadOnly()) {
+            <div class="mt-4 flex flex-wrap gap-2">
+              @if (coverFile() && !isNew()) {
+                <button
+                  type="button"
+                  class="btn-ghost min-h-10 !px-3 !py-2 !text-sm"
+                  [disabled]="coverBusy()"
+                  (click)="uploadCover()"
+                >
+                  {{ coverBusy() ? 'Subiendo…' : 'Subir portada' }}
+                </button>
+              }
+              @if (cover() && !coverFile()) {
+                <button
+                  type="button"
+                  class="btn-ghost min-h-10 !px-3 !py-2 !text-sm"
+                  [disabled]="coverBusy() || !coverMetadataDirty()"
+                  (click)="saveCoverMetadata()"
+                >
+                  Guardar datos
+                </button>
+              }
+              @if (cover() || coverFile()) {
+                <button
+                  type="button"
+                  class="min-h-10 rounded-md border border-line px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:border-blood hover:text-bone disabled:opacity-40"
+                  [disabled]="coverBusy()"
+                  (click)="removeCover()"
+                >
+                  {{
+                    coverFile() && !cover()
+                      ? 'Descartar selección'
+                      : 'Quitar portada'
+                  }}
+                </button>
+              }
+            </div>
+          }
 
           @if (coverBusy()) {
             <p
@@ -598,13 +638,15 @@
                     <p class="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
                       {{ revisionDate(revision.createdAt) }} · {{ revision.editorName }}
                     </p>
-                    <button
-                      type="button"
-                      class="mt-1 inline-flex min-h-10 items-center font-mono text-[10px] uppercase tracking-[0.14em] text-blood-soft hover:text-bone"
-                      (click)="restore(revision)"
-                    >
-                      Restaurar
-                    </button>
+                    @if (!isReadOnly()) {
+                      <button
+                        type="button"
+                        class="mt-1 inline-flex min-h-10 items-center font-mono text-[10px] uppercase tracking-[0.14em] text-blood-soft hover:text-bone"
+                        (click)="restore(revision)"
+                      >
+                        Restaurar
+                      </button>
+                    }
                   </li>
                 }
               </ul>
@@ -612,7 +654,7 @@
           }
         </div>
 
-        @if (!isNew()) {
+        @if (!isNew() && isAdmin()) {
           <div class="rounded-xl border border-blood/30 p-5">
             <p class="font-display text-sm uppercase tracking-wider text-blood-soft">
               Zona peligrosa
@@ -633,42 +675,53 @@
         style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))"
       >
         <div class="mx-auto flex max-w-lg items-center gap-2">
-          <button
-            type="submit"
-            class="btn-primary min-h-11 flex-1 justify-center !px-4 !py-2.5 !text-sm"
-            [disabled]="saving()"
-          >
-            {{ saving() ? 'Guardando…' : 'Guardar' }}
-          </button>
-
-          @if (status() !== 'published') {
+          @if (!isReadOnly()) {
             <button
-              type="button"
-              class="inline-flex min-h-11 items-center justify-center rounded-md border border-emerald-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/10 disabled:opacity-40"
-              [disabled]="publishing()"
-              (click)="publish()"
+              type="submit"
+              class="btn-primary min-h-11 flex-1 justify-center !px-4 !py-2.5 !text-sm"
+              [disabled]="saving()"
             >
-              {{ publishing() ? 'Publicando…' : 'Publicar' }}
-            </button>
-          } @else {
-            <button
-              type="button"
-              class="btn-ghost min-h-11 !px-3 !py-2.5 !text-sm"
-              (click)="unpublish()"
-            >
-              Despublicar
+              {{ saving() ? 'Guardando…' : 'Guardar' }}
             </button>
           }
 
-          @if (!isNew()) {
-            <button
-              type="button"
-              class="btn-ghost min-h-11 !px-2 !py-2.5 !text-sm"
-              aria-label="Ir a difusión en redes"
-              (click)="scrollToSocial()"
+          @if (isAdmin()) {
+            @if (status() !== 'published') {
+              <button
+                type="button"
+                class="inline-flex min-h-11 items-center justify-center rounded-md border border-emerald-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/10 disabled:opacity-40"
+                [disabled]="publishing()"
+                (click)="publish()"
+              >
+                {{ publishing() ? 'Publicando…' : 'Publicar' }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn-ghost min-h-11 !px-3 !py-2.5 !text-sm"
+                (click)="unpublish()"
+              >
+                Despublicar
+              </button>
+            }
+
+            @if (!isNew()) {
+              <button
+                type="button"
+                class="btn-ghost min-h-11 !px-2 !py-2.5 !text-sm"
+                aria-label="Ir a difusión en redes"
+                (click)="scrollToSocial()"
+              >
+                Redes
+              </button>
+            }
+          } @else if (isReadOnly()) {
+            <a
+              routerLink="/admin/articulos"
+              class="btn-ghost min-h-11 flex-1 justify-center !px-4 !py-2.5 !text-sm"
             >
-              Redes
-            </button>
+              Volver a mis artículos
+            </a>
           }
         </div>
       </div>

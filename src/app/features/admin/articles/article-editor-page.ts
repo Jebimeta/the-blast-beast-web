@@ -34,6 +34,7 @@ import type {
   SocialSummarySource,
 } from '../../../core/api/admin.models';
 import type { MediaSummary } from '../../../core/api/article.models';
+import { AuthService } from '../../../core/api/auth.service';
 import { problemMessage } from '../../../core/api/problem';
 import { NameListInput } from '../shared/name-list-input/name-list-input';
 
@@ -111,7 +112,9 @@ export class ArticleEditorPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly auth = inject(AuthService);
 
+  protected readonly isAdmin = this.auth.isAdmin;
   protected readonly articleId = signal<number | null>(null);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -163,6 +166,10 @@ export class ArticleEditorPage implements OnInit {
   });
 
   protected readonly isNew = computed(() => this.articleId() === null);
+  /** Un redactor solo puede modificar sus borradores; el resto es solo lectura. */
+  protected readonly isReadOnly = computed(
+    () => !this.isAdmin() && !this.isNew() && this.status() !== 'draft',
+  );
   protected readonly statusLabel = computed(() => STATUS_LABELS[this.status()]);
   protected readonly statusClass = computed(() => STATUS_CLASSES[this.status()]);
   protected readonly lastSavedLabel = computed(() => {
@@ -203,7 +210,8 @@ export class ArticleEditorPage implements OnInit {
           this.dirty() &&
           this.form.valid &&
           !this.saving() &&
-          !this.loading()
+          !this.loading() &&
+          !this.isReadOnly()
         ) {
           this.save(true);
         }
@@ -223,6 +231,9 @@ export class ArticleEditorPage implements OnInit {
   }
 
   protected save(silent = false): void {
+    if (this.isReadOnly()) {
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.scrollToFormStart();
@@ -273,6 +284,9 @@ export class ArticleEditorPage implements OnInit {
   }
 
   protected publish(): void {
+    if (!this.isAdmin()) {
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.scrollToFormStart();
@@ -336,7 +350,7 @@ export class ArticleEditorPage implements OnInit {
 
   protected unpublish(): void {
     const id = this.articleId();
-    if (id === null) {
+    if (id === null || !this.isAdmin()) {
       return;
     }
     this.runStatusAction(this.api.unpublishArticle(id), 'Artículo devuelto a borrador');
@@ -344,7 +358,7 @@ export class ArticleEditorPage implements OnInit {
 
   protected archive(): void {
     const id = this.articleId();
-    if (id === null) {
+    if (id === null || !this.isAdmin()) {
       return;
     }
     this.runStatusAction(this.api.archiveArticle(id), 'Artículo archivado');
@@ -352,7 +366,7 @@ export class ArticleEditorPage implements OnInit {
 
   protected remove(): void {
     const id = this.articleId();
-    if (id === null) {
+    if (id === null || !this.isAdmin()) {
       return;
     }
     if (!confirm('¿Eliminar este artículo? Esta acción no se puede deshacer.')) {
@@ -386,7 +400,8 @@ export class ArticleEditorPage implements OnInit {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
     this.coverError.set(null);
-    if (!file) {
+    if (this.isReadOnly() || !file) {
+      input.value = '';
       return;
     }
     if (!COVER_TYPES.has(file.type)) {
@@ -417,7 +432,7 @@ export class ArticleEditorPage implements OnInit {
   protected uploadCover(): void {
     const id = this.articleId();
     const file = this.coverFile();
-    if (id === null || !file || this.coverBusy()) {
+    if (id === null || !file || this.coverBusy() || this.isReadOnly()) {
       return;
     }
 
@@ -451,7 +466,8 @@ export class ArticleEditorPage implements OnInit {
       id === null ||
       !this.cover() ||
       !this.coverMetadataDirty() ||
-      this.coverBusy()
+      this.coverBusy() ||
+      this.isReadOnly()
     ) {
       return;
     }
@@ -481,7 +497,7 @@ export class ArticleEditorPage implements OnInit {
   protected removeCover(): void {
     const id = this.articleId();
     const existing = this.cover();
-    if (!existing && !this.coverFile()) {
+    if (this.isReadOnly() || (!existing && !this.coverFile())) {
       return;
     }
     if (existing && !confirm('¿Quitar la portada de este artículo?')) {
@@ -514,7 +530,7 @@ export class ArticleEditorPage implements OnInit {
 
   protected restore(revision: ArticleRevision): void {
     const id = this.articleId();
-    if (id === null) {
+    if (id === null || this.isReadOnly()) {
       return;
     }
     if (!confirm(`¿Restaurar la versión «${revision.title}»?`)) {
@@ -541,7 +557,7 @@ export class ArticleEditorPage implements OnInit {
 
   protected generateSocialSummary(): void {
     const id = this.articleId();
-    if (id === null || this.socialLoading()) {
+    if (id === null || this.socialLoading() || !this.isAdmin()) {
       return;
     }
 
@@ -685,6 +701,11 @@ export class ArticleEditorPage implements OnInit {
     this.preview.set(article.bodyHtml);
     this.dirty.set(false);
     this.suppressDirty = false;
+    if (!this.isAdmin() && article.status !== 'draft') {
+      this.form.disable({ emitEvent: false });
+    } else {
+      this.form.enable({ emitEvent: false });
+    }
     if (syncCover) {
       this.applyCover(article.cover ?? null);
     }
@@ -692,6 +713,7 @@ export class ArticleEditorPage implements OnInit {
 
   private resetForNew(): void {
     this.suppressDirty = true;
+    this.form.enable({ emitEvent: false });
     this.form.reset({
       title: '',
       slug: '',
