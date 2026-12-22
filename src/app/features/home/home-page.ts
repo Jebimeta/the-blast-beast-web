@@ -7,11 +7,15 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { ArticleSummary } from '../../core/api/article.models';
 import { formatDate } from '../../core/format';
 import { SeoService } from '../../core/seo/seo.service';
 import { LatestTicker } from '../../layout/latest-ticker/latest-ticker';
 import { ArticleCard } from '../articles/article-card';
 import type { HomeData } from './home.resolver';
+
+/** Número máximo de tarjetas en «Últimas noticias». */
+const LATEST_SIZE = 6;
 
 @Component({
   selector: 'app-home-page',
@@ -27,8 +31,46 @@ export class HomePage {
   protected readonly lead = computed(
     () => this.home().featured[0] ?? this.home().latest.content[0] ?? null,
   );
-  protected readonly secondary = computed(() => this.home().featured.slice(1));
-  protected readonly latest = computed(() => this.home().latest.content);
+
+  protected readonly secondary = computed(() => {
+    const seen = new Set<number>();
+    const lead = this.lead();
+    if (lead) {
+      seen.add(lead.id);
+    }
+    return this.home().featured.filter((article) => {
+      if (seen.has(article.id)) {
+        return false;
+      }
+      seen.add(article.id);
+      return true;
+    });
+  });
+
+  protected readonly latest = computed(() => {
+    const seen = new Set<number>();
+    const lead = this.lead();
+    if (lead) {
+      seen.add(lead.id);
+    }
+    for (const article of this.secondary()) {
+      seen.add(article.id);
+    }
+
+    const unique: ArticleSummary[] = [];
+    for (const article of this.home().latest.content) {
+      if (seen.has(article.id)) {
+        continue;
+      }
+      seen.add(article.id);
+      unique.push(article);
+      if (unique.length === LATEST_SIZE) {
+        break;
+      }
+    }
+    return unique;
+  });
+
   protected readonly ticker = computed(() =>
     this.home().latest.content.slice(0, 5),
   );

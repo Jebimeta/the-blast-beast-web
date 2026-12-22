@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 /** Artículo publicado por el seed de desarrollo. */
@@ -19,6 +19,136 @@ export async function loginAsAdmin(page: Page): Promise<void> {
   await expect(
     page.getByRole('heading', { name: 'Panel editorial' }),
   ).toBeVisible();
+}
+
+/** Inicia sesión por API para poder limpiar datos aunque falle la UI. */
+async function adminAuthHeaders(
+  request: APIRequestContext,
+): Promise<Record<string, string>> {
+  const response = await request.post('/api/v1/auth/login', {
+    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+  });
+  expect(
+    response.status(),
+    'login de administración para la limpieza del e2e',
+  ).toBe(200);
+  const { accessToken } = (await response.json()) as { accessToken: string };
+  return { Authorization: `Bearer ${accessToken}` };
+}
+
+async function deleteAdminResource(
+  request: APIRequestContext,
+  path: string,
+  headers: Record<string, string>,
+): Promise<void> {
+  const response = await request.delete(path, { headers });
+  if (response.status() !== 204 && response.status() !== 404) {
+    throw new Error(
+      `No se pudo limpiar ${path}: ${response.status()} ${await response.text()}`,
+    );
+  }
+}
+
+/**
+ * Elimina el artículo creado por un e2e aunque el test falle antes del
+ * borrado por la UI. Si aún no se conoce el id, lo busca por su título.
+ */
+export async function deleteTestArticle(
+  request: APIRequestContext,
+  title: string,
+  id?: number,
+): Promise<void> {
+  const headers = await adminAuthHeaders(request);
+  const ids = new Set<number>();
+  if (id) {
+    ids.add(id);
+  } else {
+    const response = await request.get('/api/v1/admin/articles', {
+      headers,
+      params: { size: 50, q: title },
+    });
+    expect(
+      response.status(),
+      'listado de artículos para la limpieza del e2e',
+    ).toBe(200);
+    const body = (await response.json()) as {
+      content: { id: number; title: string }[];
+    };
+    for (const item of body.content) {
+      if (item.title === title) {
+        ids.add(item.id);
+      }
+    }
+  }
+  for (const articleId of ids) {
+    await deleteAdminResource(
+      request,
+      `/api/v1/admin/articles/${articleId}`,
+      headers,
+    );
+  }
+}
+
+/** Elimina el lanzamiento creado por un e2e si el test falla antes de borrarlo. */
+export async function deleteTestRelease(
+  request: APIRequestContext,
+  title: string,
+  artistName: string,
+): Promise<void> {
+  const headers = await adminAuthHeaders(request);
+  const response = await request.get('/api/v1/admin/releases', {
+    headers,
+    params: { q: title },
+  });
+  expect(
+    response.status(),
+    'listado de lanzamientos para la limpieza del e2e',
+  ).toBe(200);
+  const releases = (await response.json()) as {
+    id: number;
+    title: string;
+    artistName: string;
+  }[];
+  for (const release of releases) {
+    if (release.title === title && release.artistName === artistName) {
+      await deleteAdminResource(
+        request,
+        `/api/v1/admin/releases/${release.id}`,
+        headers,
+      );
+    }
+  }
+}
+
+/**
+ * Elimina el perfil de redactor creado por un e2e. Debe llamarse después de
+ * borrar sus artículos, porque la API no permite borrar perfiles con contenido.
+ */
+export async function deleteTestUser(
+  request: APIRequestContext,
+  email: string,
+): Promise<void> {
+  const headers = await adminAuthHeaders(request);
+  const response = await request.get('/api/v1/admin/users', {
+    headers,
+    params: { size: 50, q: email },
+  });
+  expect(
+    response.status(),
+    'listado de redactores para la limpieza del e2e',
+  ).toBe(200);
+  const body = (await response.json()) as {
+    content: { id: number; email: string }[];
+  };
+  for (const user of body.content) {
+    if (user.email === email) {
+      await deleteAdminResource(
+        request,
+        `/api/v1/admin/users/${user.id}`,
+        headers,
+      );
+    }
+  }
 }
 
 /**

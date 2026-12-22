@@ -19,13 +19,20 @@ export const emptyArticlePage: ArticlePage = {
   last: true,
 };
 
+/**
+ * La portada muestra hasta 5 destacados y 6 últimas noticias únicas. Se piden
+ * 12 para poder descartar los que ya aparecen como titular o secundarios y
+ * seguir llenando la rejilla de últimas noticias.
+ */
+const LATEST_REQUEST_SIZE = 12;
+
 export const homeResolver: ResolveFn<HomeData> = () => {
   const api = inject(ArticleApiService);
 
   return forkJoin({
     featured: api.listFeaturedArticles().pipe(catchError(() => of([]))),
     latest: api
-      .listArticles({ size: 6, sort: 'latest' })
+      .listArticles({ size: LATEST_REQUEST_SIZE, sort: 'latest' })
       .pipe(catchError(() => of(emptyArticlePage))),
   });
 };

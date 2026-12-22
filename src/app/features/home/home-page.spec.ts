@@ -33,10 +33,12 @@ const data: HomeData = {
     content: [
       article(1, 'portada', 'Metallica anuncia gira europea'),
       article(2, 'segunda', 'Judas Priest entra al estudio'),
+      article(3, 'gojira', 'Gojira estrena The Silent Tide'),
+      article(4, 'sabaton', 'Sabaton anuncia tres fechas en España'),
     ],
     page: 0,
-    size: 6,
-    totalElements: 2,
+    size: 12,
+    totalElements: 4,
     totalPages: 1,
     first: true,
     last: true,
@@ -59,6 +61,7 @@ describe('HomePage', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Metallica anuncia gira europea');
     expect(text).toContain('Judas Priest entra al estudio');
+    expect(text).toContain('Gojira estrena The Silent Tide');
     expect(text).toContain('Noticias');
     expect(text).toContain('Leer la noticia');
     expect(text).toContain('Últimas noticias');
@@ -66,6 +69,101 @@ describe('HomePage', () => {
     expect(
       fixture.nativeElement.querySelector('main#contenido a[href^="/categorias"]'),
     ).toBeNull();
+  });
+
+  it('no repite artículos entre titular, secundarios y últimas noticias', () => {
+    const featured = [
+      article(1, 'portada', 'Titular de portada'),
+      article(2, 'secundaria', 'Secundaria de portada'),
+    ];
+    const recent = Array.from({ length: 8 }, (_, index) =>
+      article(index + 3, `ultima-${index + 3}`, `Última noticia ${index + 3}`),
+    );
+
+    const fixture = TestBed.createComponent(HomePage);
+    fixture.componentRef.setInput('home', {
+      featured,
+      latest: {
+        ...data.latest,
+        // El titular y la secundaria ya están en portada; además se cuela un
+        // duplicado dentro de la propia página de últimas noticias.
+        content: [
+          featured[0],
+          recent[0],
+          featured[1],
+          ...recent.slice(1),
+          recent[0],
+        ],
+        totalElements: 10,
+        totalPages: 1,
+      },
+    } satisfies HomeData);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const hrefs = (selector: string) =>
+      Array.from(element.querySelectorAll<HTMLAnchorElement>(selector)).map(
+        (link) => link.getAttribute('href'),
+      );
+
+    expect(hrefs('main#contenido h1 a')).toEqual(['/articulos/portada']);
+    expect(hrefs('main#contenido > section ul li a')).toEqual([
+      '/articulos/secundaria',
+    ]);
+
+    const latestSection = Array.from(
+      element.querySelectorAll<HTMLElement>('main#contenido > section'),
+    ).find((section) => section.textContent?.includes('Últimas noticias'));
+    if (!latestSection) {
+      throw new Error('No se encontró la sección Últimas noticias');
+    }
+    const latestHrefs = Array.from(
+      latestSection.querySelectorAll<HTMLAnchorElement>(
+        'app-article-card a[href^="/articulos/"]',
+      ),
+    ).map((link) => link.getAttribute('href'));
+
+    // Se muestran seis noticias únicas, sin pasar de seis aunque el resolver
+    // pida más artículos para llenar la rejilla.
+    expect(latestHrefs).toEqual([
+      '/articulos/ultima-3',
+      '/articulos/ultima-4',
+      '/articulos/ultima-5',
+      '/articulos/ultima-6',
+      '/articulos/ultima-7',
+      '/articulos/ultima-8',
+    ]);
+
+    const allHrefs = [
+      ...hrefs('main#contenido h1 a'),
+      ...hrefs('main#contenido > section ul li a'),
+      ...latestHrefs,
+    ];
+    expect(new Set(allHrefs).size).toBe(allHrefs.length);
+  });
+
+  it('oculta Últimas noticias si todos los artículos ya están en portada', () => {
+    const fixture = TestBed.createComponent(HomePage);
+    fixture.componentRef.setInput('home', {
+      featured: [
+        article(1, 'portada', 'Metallica anuncia gira europea'),
+        article(2, 'segunda', 'Judas Priest entra al estudio'),
+      ],
+      latest: {
+        ...data.latest,
+        content: [
+          article(1, 'portada', 'Metallica anuncia gira europea'),
+          article(2, 'segunda', 'Judas Priest entra al estudio'),
+        ],
+        totalElements: 2,
+        totalPages: 1,
+      },
+    } satisfies HomeData);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).not.toContain('Últimas noticias');
+    expect(element.querySelectorAll('app-article-card')).toHaveLength(0);
   });
 
   it('muestra un estado vacío cuando no hay contenido', () => {
@@ -90,16 +188,28 @@ describe('HomePage', () => {
       featured: [],
       latest: {
         ...data.latest,
-        content: [article(7, 'ultima', 'Opeth vuelve a los escenarios')],
-        totalElements: 1,
+        content: [
+          article(7, 'ultima', 'Opeth vuelve a los escenarios'),
+          article(8, 'siguiente', 'Nightwish anuncia un parón'),
+        ],
+        totalElements: 2,
         totalPages: 1,
       },
     } satisfies HomeData);
     fixture.detectChanges();
 
-    const text = fixture.nativeElement.textContent;
+    const element = fixture.nativeElement as HTMLElement;
+    const text = element.textContent;
     expect(text).toContain('Opeth vuelve a los escenarios');
+    expect(text).toContain('Nightwish anuncia un parón');
     expect(text).toContain('Leer la noticia');
     expect(text).not.toContain('No hay artículos publicados todavía');
+    expect(
+      Array.from(
+        element.querySelectorAll<HTMLAnchorElement>(
+          'app-article-card a[href^="/articulos/"]',
+        ),
+      ).map((link) => link.getAttribute('href')),
+    ).toEqual(['/articulos/siguiente']);
   });
 });

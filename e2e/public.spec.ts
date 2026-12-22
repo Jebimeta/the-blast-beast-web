@@ -41,6 +41,33 @@ test.describe('Portal público', () => {
     await expect(
       page.getByRole('link', { name: /Metallica anuncia una gira/i }).first(),
     ).toBeVisible();
+
+    // La portada no repite el mismo artículo como titular, secundario y última
+    // noticia, ni dentro de cada bloque.
+    const hero = page.locator('main#contenido > section').first();
+    const leadHref = await hero
+      .locator('h1 a[href^="/articulos/"]')
+      .getAttribute('href');
+    expect(leadHref).toBeTruthy();
+    const secondaryHrefs = await hero
+      .locator('ul li a[href^="/articulos/"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    expect(secondaryHrefs.length).toBeGreaterThan(0);
+
+    const latestSection = page.locator('main#contenido section').filter({
+      has: page.getByRole('heading', { name: 'Últimas noticias', exact: true }),
+    });
+    await expect(latestSection).toBeVisible();
+    const latestHrefs = await latestSection
+      .locator('app-article-card a[href^="/articulos/"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    expect(latestHrefs.length).toBeGreaterThan(0);
+    expect(latestHrefs.length).toBeLessThanOrEqual(6);
+
+    const homeArticleHrefs = [leadHref!, ...secondaryHrefs, ...latestHrefs].filter(
+      (href): href is string => Boolean(href),
+    );
+    expect(new Set(homeArticleHrefs).size).toBe(homeArticleHrefs.length);
   });
 
   test('la cinta de última hora respeta prefers-reduced-motion', async ({
