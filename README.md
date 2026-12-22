@@ -78,10 +78,14 @@ animación y el control con `prefers-reduced-motion`.
 
 Noticias (`/articulos`) reúne todos los artículos publicados sin filtrar por categoría: las
 cuatro categorías base se conservan solo como etiquetas internas del editor y visuales en
-tarjetas y detalle. Sus tarjetas y el detalle ya no enlazan a `/categorias/*`. El botón
-«Suscribirse al feed» y el RSS del pie copian al portapapeles la URL absoluta de
-`/feed.xml` con confirmación en una región `role="status"`; si el navegador no permite
-copiar, muestran la URL para hacerlo a mano.
+tarjetas y detalle. Sus tarjetas y el detalle ya no enlazan a `/categorias/*`. Las etiquetas
+del detalle enlazan a `/articulos?tag=<slug>`: el listado filtra por esa etiqueta (la API ya
+aceptaba `tag`), adapta título, descripción, `h1` y canonical, muestra un chip «Etiqueta: X»
+con «Quitar filtro», conserva la etiqueta al paginar y, si no hay resultados, ofrece un
+estado vacío específico con «Ver todas las noticias». El botón «Suscribirse al feed» y el
+RSS del pie copian al portapapeles la URL absoluta de `/feed.xml` con confirmación en una
+región `role="status"`; si el navegador no permite copiar, muestran la URL para hacerlo a
+mano.
 
 Las navegaciones cliente muestran un **esqueleto de carga** cuando los resolvers tardan
 más de 180 ms. La shell oculta el outlet, pinta una forma aproximada al destino (tarjetas,
@@ -115,9 +119,16 @@ El CRUD editorial (`/admin/radar`) usa un desplegable de género con «Sin géne
 los 16 géneros del catálogo; la API valida el valor y rechaza con `400 GEN-001` cualquier
 género desconocido.
 
-El detalle de artículo incluye una barra de progreso de lectura y las transiciones entre
-páginas usan la View Transitions API, desactivadas con `prefers-reduced-motion`. El 404
-mantiene el status real en SSR y añade buscador y un botón de noticia aleatoria.
+El detalle de artículo incluye una barra de progreso de lectura, el tiempo estimado
+(`readingMinutes`, oculto si es 0) en la cabecera y en las relacionadas, y las etiquetas
+enlazadas al listado filtrado. Las tarjetas muestran también el tiempo de lectura en su
+línea de metadatos. La sección «Compartir» ofrece el botón nativo solo tras hidratar si el
+navegador expone `navigator.share`, «Copiar enlace» con aviso en `role="status"` (3 s) y
+enlaces a WhatsApp, X y Facebook en pestaña nueva con `rel="noopener noreferrer"`; usa la
+URL canónica del artículo o el origen público, ignora la cancelación del menú nativo y, si
+falla la copia, muestra la URL. Las transiciones entre páginas usan la View Transitions API,
+desactivadas con `prefers-reduced-motion`. El 404 mantiene el status real en SSR y añade
+buscador y un botón de noticia aleatoria.
 
 El panel (`/admin/**`) se renderiza en cliente (`RenderMode.Client`) y está protegido por
 `adminGuard`. `AuthService` mantiene el access token en memoria y restaura la sesión con la
@@ -213,7 +224,9 @@ y JSON-LD. La búsqueda, la agenda filtrada y los 404/410 llevan `noindex,follow
 publican canonical.
 
 - Noticias (`/articulos`): título «Todas las noticias — The Blast Beast», canonical
-  `/articulos` en la página 0 y `/articulos?page=N` en el resto.
+  `/articulos` en la página 0 y `/articulos?page=N` en el resto. Con `?tag=<slug>`, el
+  título y la descripción se adaptan a la etiqueta («Noticias sobre «Giras»»), el canonical
+  conserva `tag` y `page` y el chip «Quitar filtro» vuelve al archivo completo.
 - Lanzamientos (`/lanzamientos`): título «Lanzamientos de heavy metal — The Blast Beast» y
   canonical con `genero` y `pagina` (1-based) solo cuando están presentes. Con filtro de
   género, la descripción SEO usa la etiqueta canónica del catálogo.
@@ -251,7 +264,7 @@ npm run e2e
 npm run lighthouse
 ```
 
-**Unitarios** (25 ficheros, 103 tests): portada con contenido, estado vacío, fallback al
+**Unitarios** (27 ficheros, 121 tests): portada con contenido, estado vacío, fallback al
 artículo más reciente, deduplicación entre titular, secundarios y últimas noticias, tope de
 seis tarjetas y ocultación de la sección cuando todo está en portada, bloques de próximos
 lanzamientos y próximos conciertos (hasta tres por bloque, fechas, tipos, géneros, sellos,
@@ -260,8 +273,12 @@ y tolerancia a fallos del resolver), shell de la aplicación
 con el esqueleto de carga, servicio de
 navegación (retardo, cancelación, variantes y exclusión de `/admin`), pie con enlaces y
 copia del feed, cinta de última hora (bucle continuo y control de pausa/play), botón de
-volver arriba, progreso de lectura, listado de Noticias sin filtro por categoría y botón de
-copiar el feed, Lanzamientos (catálogo de 16 géneros, utilidades, resolver y página con tabla
+volver arriba, progreso de lectura, utilidades `formatReadingTime` y `formatSlugLabel`,
+listado de Noticias sin filtro por categoría, botón de copiar el feed, filtrado por etiqueta
+(título, descripción, canonical, chip, estado vacío y paginación que conserva `tag`),
+resolver que normaliza `tag` y lo conserva en respuestas y errores, detalle con tiempo de
+lectura, etiquetas enlazadas, compartir nativo, copia y enlaces sociales con URL canónica y
+avisos de error, Lanzamientos (catálogo de 16 géneros, utilidades, resolver y página con tabla
 y tarjetas móviles equivalentes sin ids duplicados, columna de tipo, desplegable de género con
 «Todos» por defecto sin filtro de formato, paginación y estados), 404 con buscador y noticia
 aleatoria, resolución
@@ -275,17 +292,17 @@ propio y de administradores) y listado de artículos por rol («Mis artículos»
 editoriales y «Editar»/«Ver» para el redactor; «Artículos» y todas las acciones para el
 administrador).
 
-**E2E** (Playwright, 40 tests) sobre Caddy + SSR + API + PostgreSQL en
+**E2E** (Playwright, 43 tests) sobre Caddy + SSR + API + PostgreSQL en
 `http://localhost:8088`. Playwright usa dos proyectos Chromium: `chromium` (escritorio, toda
 la suite salvo el spec móvil) y `mobile-chromium` (dispositivo Pixel 7, solo
 `e2e/mobile.spec.ts`); `npm run e2e` ejecuta ambos y no necesita WebKit.
 
 | Spec | Tests | Contenido |
 |---|---|---|
-| `e2e/public.spec.ts` | 17 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), portada sin artículos repetidos entre titular, secundarios y últimas (con un máximo de seis tarjetas en últimas), bloques de portada con 3 próximos lanzamientos y 3 próximos conciertos, sus enlaces a `/lanzamientos` y `/agenda` y salto a `/agenda#<slug>`, cinta con pausa/play, pausa en hover/focus y `prefers-reduced-motion`, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, esqueleto con una respuesta de API retrasada, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), cabecera y tabla de Lanzamientos sin scroll horizontal a 768 y 905 px, búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, copia de la URL del feed desde Noticias y el pie y `301` de feeds legados |
+| `e2e/public.spec.ts` | 19 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), portada sin artículos repetidos entre titular, secundarios y últimas (con un máximo de seis tarjetas en últimas), bloques de portada con 3 próximos lanzamientos y 3 próximos conciertos, sus enlaces a `/lanzamientos` y `/agenda` y salto a `/agenda#<slug>`, cinta con pausa/play, pausa en hover/focus y `prefers-reduced-motion`, volver arriba, detalle con tiempo de lectura, etiquetas enlazadas, bandas, enlaces a WhatsApp/X/Facebook, copia del enlace y menú nativo simulado, filtrado de Noticias por etiqueta (título, canonical, chip, «Quitar filtro», estado vacío y vuelta al archivo), Noticias con todos los artículos publicados y su categoría como etiqueta, esqueleto con una respuesta de API retrasada, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), cabecera y tabla de Lanzamientos sin scroll horizontal a 768 y 905 px, búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, copia de la URL del feed desde Noticias y el pie y `301` de feeds legados |
 | `e2e/admin.spec.ts` | 7 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar con selector de género y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa, agenda editorial y flujo de roles: el administrador crea un redactor, el redactor solo ve «Mis artículos»/«Cuenta», es redirigido desde `/admin/radar`, crea un borrador con portada sin botones editoriales ni panel de difusión, la API le responde `403` en publicar y en secciones de administración y `200` en sus artículos, el administrador publica, el redactor lo ve en solo lectura y el administrador elimina artículo y perfil. Los tests que crean artículo, lanzamiento o perfil limpian en `finally` por la API de administración aunque fallen antes del borrado por la UI |
-| `e2e/a11y.spec.ts` | 12 | axe WCAG 2.1 AA: 11 páginas públicas (incluidas Noticias y Lanzamientos) y el login + panel autenticado (incluida `/admin/redactores`) |
-| `e2e/mobile.spec.ts` | 4 | Proyecto móvil Pixel 7 (Chromium): portada con cabecera hamburguesa, buscador, bloques de próximos lanzamientos y conciertos apilados sin scroll horizontal, cinta sin recorte y pausa/play; Lanzamientos con tarjetas, filtro, paginación, sin scroll horizontal, ids únicos y axe; Agenda con calendario, filtros y paginación; detalle con lectura, relacionadas y cinta, también sin scroll horizontal |
+| `e2e/a11y.spec.ts` | 13 | axe WCAG 2.1 AA: 12 páginas públicas (incluidas Noticias, Noticias filtradas por etiqueta y Lanzamientos) y el login + panel autenticado (incluida `/admin/redactores`) |
+| `e2e/mobile.spec.ts` | 4 | Proyecto móvil Pixel 7 (Chromium): portada con cabecera hamburguesa, buscador, bloques de próximos lanzamientos y conciertos apilados sin scroll horizontal, cinta sin recorte y pausa/play; Lanzamientos con tarjetas, filtro, paginación, sin scroll horizontal, ids únicos y axe; Agenda con calendario, filtros y paginación; detalle con lectura, etiquetas, compartir, relacionadas y cinta y salto a Noticias filtradas por etiqueta, también sin scroll horizontal |
 
 **Accesibilidad**: `@axe-core/playwright` con `wcag2a`, `wcag2aa`, `wcag21a` y `wcag21aa`.
 Criterio: cero violaciones.
@@ -295,14 +312,14 @@ Criterio: cero violaciones.
 prácticas y 0,95 SEO. Informes en `reports/lighthouse/`. La CI ejecuta `npm run lighthouse`
 sobre esas cuatro URLs con el stack limpio.
 
-Mediana de la pasada local del 2026-12-22, posterior a los bloques de próximos lanzamientos
-y conciertos en la portada (todas las aserciones superadas):
+Mediana de la pasada local del 2026-12-22, posterior a la prioridad 4 (tiempo de lectura,
+etiquetas clicables y compartir; todas las aserciones superadas):
 
 | URL | Performance | A11y | Buenas prácticas | SEO |
 |---|---|---|---|---|
-| `/` | 0,91 | 1,00 | 1,00 | 1,00 |
-| `/articulos` | 0,93 | 1,00 | 1,00 | 1,00 |
-| `/articulos/metallica-anuncia-gira-europea-2027` | 0,90 | 1,00 | 1,00 | 1,00 |
+| `/` | 0,92 | 1,00 | 1,00 | 1,00 |
+| `/articulos` | 0,98 | 1,00 | 1,00 | 1,00 |
+| `/articulos/metallica-anuncia-gira-europea-2027` | 0,92 | 1,00 | 1,00 | 1,00 |
 | `/sobre` | 1,00 | 1,00 | 1,00 | 1,00 |
 
 | Variable | Uso |
