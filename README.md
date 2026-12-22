@@ -21,7 +21,7 @@ Frontend del portal de noticias de heavy metal **The Blast Beast**.
 
 | Ruta | Contenido |
 |---|---|
-| `/` | Portada: destacados, accesos a Noticias, Lanzamientos y Agenda, y últimas noticias |
+| `/` | Portada: titular y secundarios sin repetidos, accesos a Noticias, Lanzamientos y Agenda, y hasta 6 últimas noticias únicas |
 | `/articulos` | Noticias: todos los artículos publicados, sin filtro por categoría, 9 por página |
 | `/lanzamientos` | Lanzamientos: tabla de vigentes (hoy en adelante) con desplegable de género («Todos» + 16 géneros), columna de tipo y paginación |
 | `/articulos/:slug` | Detalle de la noticia |
@@ -54,6 +54,13 @@ Redirects heredados:
 
 Cada ruta pública resuelve sus datos con un `ResolveFn` y los entrega al componente mediante
 `withComponentInputBinding()`. Las páginas no piden datos en `ngOnInit`.
+
+La **portada** (`/`) pide hasta 5 destacados y 12 últimas noticias al resolver, y el
+componente reparte solo artículos únicos por `id`: el titular (primer destacado o, si no hay,
+la noticia más reciente), los secundarios sin repetir y hasta 6 tarjetas en «Últimas
+noticias» que excluyen los ya mostrados arriba. Si todos los artículos recientes ya están en
+portada, la sección de últimas se oculta. La cinta global «Última hora» mantiene los 5
+primeros artículos recientes sin deduplicar.
 
 Noticias (`/articulos`) reúne todos los artículos publicados sin filtrar por categoría: las
 cuatro categorías base se conservan solo como etiquetas internas del editor y visuales en
@@ -227,8 +234,10 @@ npm run e2e
 npm run lighthouse
 ```
 
-**Unitarios** (24 ficheros, 91 tests): portada con contenido, estado vacío y fallback al
-artículo más reciente, shell de la aplicación con el esqueleto de carga, servicio de
+**Unitarios** (24 ficheros, 93 tests): portada con contenido, estado vacío, fallback al
+artículo más reciente, deduplicación entre titular, secundarios y últimas noticias, tope de
+seis tarjetas y ocultación de la sección cuando todo está en portada, shell de la aplicación
+con el esqueleto de carga, servicio de
 navegación (retardo, cancelación, variantes y exclusión de `/admin`), pie con enlaces y
 copia del feed, cinta de última hora, botón de volver arriba, progreso de lectura, listado
 de Noticias sin filtro por categoría y botón de copiar el feed, Lanzamientos (catálogo de
@@ -250,8 +259,8 @@ administrador).
 
 | Spec | Tests | Contenido |
 |---|---|---|
-| `e2e/public.spec.ts` | 15 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, esqueleto con una respuesta de API retrasada, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, copia de la URL del feed desde Noticias y el pie y `301` de feeds legados |
-| `e2e/admin.spec.ts` | 7 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar con selector de género y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa, agenda editorial y flujo de roles: el administrador crea un redactor, el redactor solo ve «Mis artículos»/«Cuenta», es redirigido desde `/admin/radar`, crea un borrador con portada sin botones editoriales ni panel de difusión, la API le responde `403` en publicar y en secciones de administración y `200` en sus artículos, el administrador publica, el redactor lo ve en solo lectura y el administrador elimina artículo y perfil |
+| `e2e/public.spec.ts` | 15 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), portada sin artículos repetidos entre titular, secundarios y últimas (con un máximo de seis tarjetas en últimas), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, esqueleto con una respuesta de API retrasada, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, copia de la URL del feed desde Noticias y el pie y `301` de feeds legados |
+| `e2e/admin.spec.ts` | 7 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar con selector de género y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa, agenda editorial y flujo de roles: el administrador crea un redactor, el redactor solo ve «Mis artículos»/«Cuenta», es redirigido desde `/admin/radar`, crea un borrador con portada sin botones editoriales ni panel de difusión, la API le responde `403` en publicar y en secciones de administración y `200` en sus artículos, el administrador publica, el redactor lo ve en solo lectura y el administrador elimina artículo y perfil. Los tests que crean artículo, lanzamiento o perfil limpian en `finally` por la API de administración aunque fallen antes del borrado por la UI |
 | `e2e/a11y.spec.ts` | 12 | axe WCAG 2.1 AA: 11 páginas públicas (incluidas Noticias y Lanzamientos) y el login + panel autenticado (incluida `/admin/redactores`) |
 
 **Accesibilidad**: `@axe-core/playwright` con `wcag2a`, `wcag2aa`, `wcag21a` y `wcag21aa`.
