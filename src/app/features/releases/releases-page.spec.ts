@@ -189,6 +189,45 @@ describe('ReleasesPage', () => {
     expect(fixture.nativeElement.querySelectorAll('button')).toHaveLength(0);
   });
 
+  it('ofrece tarjetas móviles equivalentes sin duplicar ids', () => {
+    const fixture = TestBed.createComponent(ReleasesPage);
+    fixture.componentRef.setInput('data', data);
+    fixture.componentRef.setInput('ticker', []);
+    fixture.detectChanges();
+
+    const cards = fixture.nativeElement.querySelectorAll(
+      '[data-release-card]',
+    ) as NodeListOf<HTMLElement>;
+    expect(cards).toHaveLength(3);
+    expect(cards[0].querySelector('time')?.getAttribute('datetime')).toBe(
+      '2026-11-01',
+    );
+    expect(cards[0].textContent).toContain('Metallica');
+    expect(cards[0].textContent).toContain('The Forge of Fury');
+    expect(cards[0].textContent).toContain('Destacado');
+    expect(cards[0].textContent).toContain('Álbum');
+    expect(cards[0].textContent).toContain('Thrash Metal');
+    expect(cards[0].textContent).toContain('Blackened Recordings');
+    expect(cards[0].textContent).toContain('Nota de The Forge of Fury');
+    expect(cards[1].textContent).not.toContain('Destacado');
+
+    const listen = cards[1].querySelector('a');
+    expect(listen?.getAttribute('href')).toBe(
+      'https://listen.test/silent-tide',
+    );
+    expect(listen?.getAttribute('target')).toBe('_blank');
+    expect(listen?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(listen?.getAttribute('aria-label')).toBe(
+      'Escuchar The Silent Tide de Metallica',
+    );
+    expect(cards[0].querySelector('a')).toBeNull();
+
+    const ids = Array.from(
+      fixture.nativeElement.querySelectorAll('[id]') as NodeListOf<HTMLElement>,
+    ).map((element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('ofrece un desplegable de género con Todos por defecto y los 16 géneros', () => {
     const fixture = TestBed.createComponent(ReleasesPage);
     fixture.componentRef.setInput('data', data);

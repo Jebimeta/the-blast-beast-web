@@ -34,7 +34,7 @@
     </a>
 
     <form
-      class="ml-auto hidden min-w-0 items-center gap-2 lg:flex"
+      class="ml-auto hidden min-w-0 items-center gap-2 md:flex"
       role="search"
       (submit)="search($event, query.value); query.blur()"
     >
@@ -69,7 +69,7 @@
 
     <button
       type="button"
-      class="ml-auto grid size-10 shrink-0 place-items-center rounded-md border border-line text-muted transition hover:border-muted hover:text-bone lg:hidden"
+      class="ml-auto grid size-10 shrink-0 place-items-center rounded-md border border-line text-muted transition hover:border-muted hover:text-bone md:hidden"
       [attr.aria-expanded]="menuOpen()"
       aria-controls="mobile-menu"
       [attr.aria-label]="menuOpen() ? 'Cerrar menú' : 'Abrir menú'"
@@ -101,7 +101,7 @@
     </button>
   </div>
 
-  <div class="hidden border-t border-line lg:block">
+  <div class="hidden border-t border-line md:block">
     <nav aria-label="Secciones" class="shell flex h-12 items-center gap-7">
       <a
         routerLink="/"
@@ -136,7 +136,7 @@
   </div>
 
   @if (menuOpen()) {
-    <div id="mobile-menu" class="border-t border-line bg-ink lg:hidden">
+    <div id="mobile-menu" class="border-t border-line bg-ink md:hidden">
       <div class="shell space-y-5 py-5">
         <form
           class="flex items-center gap-2"

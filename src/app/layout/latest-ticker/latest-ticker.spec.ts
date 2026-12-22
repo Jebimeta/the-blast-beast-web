@@ -39,6 +39,38 @@ describe('LatestTicker', () => {
     expect(
       element.querySelectorAll('ul[aria-hidden="true"] a[tabindex="-1"]'),
     ).toHaveLength(5);
-    expect(element.querySelector('button')).toBeNull();
+  });
+
+  it('ofrece un control visible para pausar y reanudar la cinta', () => {
+    const fixture = TestBed.createComponent(LatestTicker);
+    fixture.componentRef.setInput(
+      'articles',
+      [1, 2, 3, 4, 5].map((id) => article(id)),
+    );
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const button = element.querySelector<HTMLButtonElement>('button');
+    const track = element.querySelector<HTMLElement>('.ticker-track');
+    expect(button).not.toBeNull();
+    expect(button?.type).toBe('button');
+    expect(button?.getAttribute('aria-label')).toBe(
+      'Pausar la cinta de última hora',
+    );
+    expect(track?.classList.contains('ticker-track--paused')).toBe(false);
+
+    button?.click();
+    fixture.detectChanges();
+    expect(button?.getAttribute('aria-label')).toBe(
+      'Reanudar la cinta de última hora',
+    );
+    expect(track?.classList.contains('ticker-track--paused')).toBe(true);
+
+    button?.click();
+    fixture.detectChanges();
+    expect(button?.getAttribute('aria-label')).toBe(
+      'Pausar la cinta de última hora',
+    );
+    expect(track?.classList.contains('ticker-track--paused')).toBe(false);
   });
 });

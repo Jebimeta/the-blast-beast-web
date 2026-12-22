@@ -75,13 +75,109 @@
     }
 
     @if (releases().length) {
+      <ul class="mt-8 space-y-4 md:hidden" aria-label="Lanzamientos">
+        @for (release of releases(); track release.id) {
+          <li
+            class="rounded-xl border border-line bg-surface/40 p-4"
+            data-release-card
+          >
+            <article class="flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <time
+                  [attr.datetime]="release.releaseDate"
+                  class="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.1em] text-bone"
+                >
+                  {{ dateLabel(release.releaseDate) }}
+                </time>
+                <span
+                  class="inline-block whitespace-nowrap rounded-full border border-line px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted"
+                >
+                  {{ typeLabel(release.type) }}
+                </span>
+              </div>
+
+              <div>
+                <p
+                  class="font-mono text-[11px] uppercase tracking-[0.16em] text-blood-soft"
+                >
+                  {{ release.artistName }}
+                </p>
+                <div class="mt-1 flex flex-wrap items-center gap-2">
+                  <h2
+                    class="font-display text-xl uppercase leading-tight text-bone"
+                  >
+                    {{ release.title }}
+                  </h2>
+                  @if (release.featured) {
+                    <span
+                      class="rounded-full bg-blood px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-ink"
+                    >
+                      Destacado
+                    </span>
+                  }
+                </div>
+                @if (release.notes) {
+                  <p class="mt-2 text-sm leading-relaxed text-muted">
+                    {{ release.notes }}
+                  </p>
+                }
+              </div>
+
+              <dl
+                class="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3"
+              >
+                <div>
+                  <dt
+                    class="font-mono text-[9px] uppercase tracking-[0.16em] text-muted"
+                  >
+                    Género
+                  </dt>
+                  <dd class="mt-0.5 text-xs text-bone">
+                    {{ release.genre ?? '—' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt
+                    class="font-mono text-[9px] uppercase tracking-[0.16em] text-muted"
+                  >
+                    Sello
+                  </dt>
+                  <dd class="mt-0.5 text-xs text-bone">
+                    {{ release.label ?? '—' }}
+                  </dd>
+                </div>
+              </dl>
+
+              @if (release.listenUrl) {
+                <div class="border-t border-line pt-2">
+                  <a
+                    class="inline-flex min-h-10 items-center gap-1.5 font-display text-xs uppercase tracking-[0.14em] text-blood-soft transition hover:text-bone"
+                    [href]="release.listenUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [attr.aria-label]="
+                      'Escuchar ' +
+                      release.title +
+                      ' de ' +
+                      release.artistName
+                    "
+                  >
+                    Escuchar
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
+              }
+            </article>
+          </li>
+        }
+      </ul>
+
       <div
-        class="mt-8 overflow-x-auto rounded-xl border border-line bg-surface/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blood"
-        tabindex="0"
+        class="mt-8 hidden overflow-hidden rounded-xl border border-line bg-surface/40 md:block"
         role="region"
         aria-label="Tabla de lanzamientos"
       >
-        <table class="w-full min-w-[56rem] border-collapse text-left text-sm">
+        <table class="w-full border-collapse text-left text-xs lg:text-sm">
           <caption class="sr-only">
             Lanzamientos confirmados ordenados por fecha
           </caption>
@@ -89,13 +185,23 @@
             class="bg-surface-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
           >
             <tr>
-              <th scope="col" class="px-4 py-3 font-normal">Fecha</th>
-              <th scope="col" class="px-4 py-3 font-normal">Artista</th>
-              <th scope="col" class="px-4 py-3 font-normal">Título</th>
-              <th scope="col" class="px-4 py-3 font-normal">Tipo</th>
-              <th scope="col" class="px-4 py-3 font-normal">Género</th>
-              <th scope="col" class="px-4 py-3 font-normal">Sello</th>
-              <th scope="col" class="px-4 py-3 font-normal">Escuchar</th>
+              <th scope="col" class="px-2 py-3 font-normal lg:px-4">Fecha</th>
+              <th scope="col" class="px-2 py-3 font-normal lg:px-4">
+                Artista
+              </th>
+              <th scope="col" class="px-2 py-3 font-normal lg:px-4">
+                Título
+              </th>
+              <th scope="col" class="px-2 py-3 font-normal lg:px-4">Tipo</th>
+              <th scope="col" class="px-2 py-3 font-normal lg:px-4">
+                Género
+              </th>
+              <th scope="col" class="px-2 py-3 font-normal lg:px-4">
+                Sello
+              </th>
+              <th scope="col" class="px-2 py-3 font-normal lg:px-4">
+                Escuchar
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -104,31 +210,31 @@
                 [id]="'release-' + release.slug"
                 class="border-t border-line align-top transition hover:bg-surface/70"
               >
-                <td class="px-4 py-4">
+                <td class="px-2 py-3 lg:px-4 lg:py-4">
                   <time
                     [attr.datetime]="release.releaseDate"
-                    class="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.1em] text-bone"
+                    class="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.1em] text-bone lg:text-[11px]"
                   >
                     {{ dateLabel(release.releaseDate) }}
                   </time>
                 </td>
-                <td class="px-4 py-4">
+                <td class="px-2 py-3 lg:px-4 lg:py-4">
                   <span
-                    class="font-mono text-[11px] uppercase tracking-[0.16em] text-blood-soft"
+                    class="font-mono text-[10px] uppercase tracking-[0.14em] text-blood-soft lg:text-[11px] lg:tracking-[0.16em]"
                   >
                     {{ release.artistName }}
                   </span>
                 </td>
-                <th scope="row" class="px-4 py-4 font-normal">
+                <th scope="row" class="px-2 py-3 font-normal lg:px-4 lg:py-4">
                   <div class="flex flex-wrap items-center gap-2">
                     <span
-                      class="font-display text-base uppercase leading-tight text-bone"
+                      class="font-display text-sm uppercase leading-tight text-bone lg:text-base"
                     >
                       {{ release.title }}
                     </span>
                     @if (release.featured) {
                       <span
-                        class="rounded-full bg-blood px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-ink"
+                        class="rounded-full bg-blood px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.14em] text-ink lg:px-2.5 lg:text-[9px] lg:tracking-[0.16em]"
                       >
                         Destacado
                       </span>
@@ -136,29 +242,29 @@
                   </div>
                   @if (release.notes) {
                     <p
-                      class="mt-1.5 max-w-md text-xs leading-relaxed text-muted"
+                      class="mt-1 max-w-md text-[11px] leading-relaxed text-muted lg:mt-1.5 lg:text-xs"
                     >
                       {{ release.notes }}
                     </p>
                   }
                 </th>
-                <td class="px-4 py-4">
+                <td class="px-2 py-3 lg:px-4 lg:py-4">
                   <span
-                    class="inline-block whitespace-nowrap rounded-full border border-line px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted"
+                    class="inline-block whitespace-nowrap rounded-full border border-line px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-muted lg:px-2.5 lg:py-1 lg:text-[9px] lg:tracking-[0.14em]"
                   >
                     {{ typeLabel(release.type) }}
                   </span>
                 </td>
-                <td class="px-4 py-4 text-xs text-muted">
+                <td class="px-2 py-3 text-[11px] text-muted lg:px-4 lg:py-4 lg:text-xs">
                   {{ release.genre ?? '—' }}
                 </td>
-                <td class="px-4 py-4 text-xs text-muted">
+                <td class="px-2 py-3 text-[11px] text-muted lg:px-4 lg:py-4 lg:text-xs">
                   {{ release.label ?? '—' }}
                 </td>
-                <td class="px-4 py-4">
+                <td class="px-2 py-3 lg:px-4 lg:py-4">
                   @if (release.listenUrl) {
                     <a
-                      class="inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap font-display text-[11px] uppercase tracking-[0.14em] text-blood-soft transition hover:text-bone"
+                      class="inline-flex min-h-8 items-center gap-1 whitespace-nowrap font-display text-[10px] uppercase tracking-[0.12em] text-blood-soft transition hover:text-bone lg:gap-1.5 lg:text-[11px] lg:tracking-[0.14em]"
                       [href]="release.listenUrl"
                       target="_blank"
                       rel="noopener noreferrer"

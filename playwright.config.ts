@@ -36,7 +36,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: /mobile\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      // Chromium con dispositivo móvil (Pixel 7): CI solo instala Chromium.
+      name: 'mobile-chromium',
+      testMatch: /mobile\.spec\.ts$/,
+      use: { ...devices['Pixel 7'] },
     },
   ],
 });

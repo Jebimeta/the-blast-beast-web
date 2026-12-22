@@ -1,7 +1,5 @@
 :host {
   display: block;
-  height: 52.5px;
-  overflow: hidden;
 }
 
 .ticker-viewport {
@@ -22,13 +20,17 @@
   will-change: transform;
 }
 
+.ticker-track--paused {
+  animation-play-state: paused;
+}
+
 @media (hover: hover) {
-  :host(:hover) .ticker-track {
+  .ticker-viewport:hover .ticker-track {
     animation-play-state: paused;
   }
 }
 
-:host(:focus-within) .ticker-track {
+.ticker-viewport:focus-within .ticker-track {
   animation-play-state: paused;
 }
 
@@ -49,6 +51,10 @@
   }
 
   .ticker-group--clone {
+    display: none;
+  }
+
+  .ticker-toggle {
     display: none;
   }
 }

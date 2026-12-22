@@ -23,7 +23,7 @@ Frontend del portal de noticias de heavy metal **The Blast Beast**.
 |---|---|
 | `/` | Portada: titular y secundarios sin repetidos, accesos a Noticias, Lanzamientos y Agenda, y hasta 6 últimas noticias únicas |
 | `/articulos` | Noticias: todos los artículos publicados, sin filtro por categoría, 9 por página |
-| `/lanzamientos` | Lanzamientos: tabla de vigentes (hoy en adelante) con desplegable de género («Todos» + 16 géneros), columna de tipo y paginación |
+| `/lanzamientos` | Lanzamientos: tabla de vigentes (hoy en adelante) en escritorio y tarjetas en móvil, con desplegable de género («Todos» + 16 géneros), columna de tipo y paginación |
 | `/articulos/:slug` | Detalle de la noticia |
 | `/bandas/:slug` | Banda y sus noticias, con 9 noticias por página |
 | `/agenda` | Agenda de conciertos con filtros por género, ciudad, banda y fecha |
@@ -62,6 +62,12 @@ noticias» que excluyen los ya mostrados arriba. Si todos los artículos recient
 portada, la sección de últimas se oculta. La cinta global «Última hora» mantiene los 5
 primeros artículos recientes sin deduplicar.
 
+La cabecera mantiene la barra de secciones y el buscador de escritorio desde `md` (768 px);
+por debajo usa el botón hamburguesa con buscador y enlaces. La cinta «Última hora» tiene
+altura automática en móvil, un botón visible para pausar y reanudar (WCAG 2.2.2), mantiene
+la pausa al pasar el ratón o al enfocar un enlace dentro de la cinta y desactiva la
+animación y el control con `prefers-reduced-motion`.
+
 Noticias (`/articulos`) reúne todos los artículos publicados sin filtrar por categoría: las
 cuatro categorías base se conservan solo como etiquetas internas del editor y visuales en
 tarjetas y detalle. Sus tarjetas y el detalle ya no enlazan a `/categorias/*`. El botón
@@ -80,19 +86,22 @@ y fecha, y pagina de 6 en 6. La sincronización con Ticketmaster es opcional: si
 `TICKETMASTER_API_KEY` la API mantiene los conciertos demo del perfil `dev` y el panel
 `/admin/agenda` permite gestionarlos.
 
-La sección **Lanzamientos** (`/lanzamientos`) publica la tabla de los lanzamientos
-vigentes: la API solo devuelve los visibles con fecha de hoy o posterior en
-`Europe/Madrid`, por lo que un lanzamiento desaparece de la tabla al pasar su día y deja
-sitio a los demás; el histórico se conserva en `/admin/radar`. La tabla muestra fecha,
-artista, título (con badge de destacado y notas), tipo, género, sello y enlace de escucha.
-El filtro de género es un desplegable con «Todos» por defecto y exactamente los 16 géneros
-del catálogo (`release.utils.ts`): Heavy Metal, Hard Rock, Power Metal, Metal Progresivo,
-Metal Sinfónico, Thrash Metal, Death Metal, Black Metal, Doom Metal, Groove Metal, Nu Metal,
-MetalCore, Metal Industrial, Folk Metal, Metal Gótico y GrindCore. No hay filtro de formato:
-el tipo se conserva como etiqueta en la columna «Tipo» de la tabla. Incluye paginación de
-6 en 6, scroll horizontal accesible y estados vacío y fuera de rango. Los datos son
-editoriales: solo entran fechas confirmadas por la banda, el sello o la promotora; no hay
-sincronización automática con MusicBrainz.
+La sección **Lanzamientos** (`/lanzamientos`) publica los lanzamientos vigentes: la API solo
+devuelve los visibles con fecha de hoy o posterior en `Europe/Madrid`, por lo que un
+lanzamiento desaparece del listado al pasar su día y deja sitio a los demás; el histórico se
+conserva en `/admin/radar`. Desde `md` (768 px) se muestra la tabla de escritorio con fecha,
+artista, título (con badge de destacado y notas), tipo, género, sello y enlace de escucha;
+entre 768 y 1023 px las columnas y la tipografía se compactan para que la tabla quepa sin
+scroll horizontal y «Escuchar» siga visible, y desde `lg` recupera el espaciado amplio. Por
+debajo de `md` se muestran tarjetas equivalentes con esos mismos datos, también sin scroll
+horizontal. El filtro de género es un desplegable con «Todos» por defecto y exactamente los
+16 géneros del catálogo (`release.utils.ts`): Heavy Metal, Hard Rock, Power Metal, Metal
+Progresivo, Metal Sinfónico, Thrash Metal, Death Metal, Black Metal, Doom Metal, Groove
+Metal, Nu Metal, MetalCore, Metal Industrial, Folk Metal, Metal Gótico y GrindCore. No hay
+filtro de formato: el tipo se conserva como etiqueta en la columna «Tipo» de la tabla. Incluye
+paginación de 6 en 6 y estados vacío y fuera de rango. Los datos son editoriales: solo entran
+fechas confirmadas por la banda, el sello o la promotora; no hay sincronización automática
+con MusicBrainz.
 
 El CRUD editorial (`/admin/radar`) usa un desplegable de género con «Sin género» o uno de
 los 16 géneros del catálogo; la API valida el valor y rechaza con `400 GEN-001` cualquier
@@ -234,16 +243,17 @@ npm run e2e
 npm run lighthouse
 ```
 
-**Unitarios** (24 ficheros, 93 tests): portada con contenido, estado vacío, fallback al
+**Unitarios** (24 ficheros, 95 tests): portada con contenido, estado vacío, fallback al
 artículo más reciente, deduplicación entre titular, secundarios y últimas noticias, tope de
 seis tarjetas y ocultación de la sección cuando todo está en portada, shell de la aplicación
 con el esqueleto de carga, servicio de
 navegación (retardo, cancelación, variantes y exclusión de `/admin`), pie con enlaces y
-copia del feed, cinta de última hora, botón de volver arriba, progreso de lectura, listado
-de Noticias sin filtro por categoría y botón de copiar el feed, Lanzamientos (catálogo de
-16 géneros, utilidades,
-resolver y página con tabla y columna de tipo, desplegable de género con «Todos» por defecto
-sin filtro de formato, paginación y estados), 404 con buscador y noticia aleatoria, resolución
+copia del feed, cinta de última hora (bucle continuo y control de pausa/play), botón de
+volver arriba, progreso de lectura, listado de Noticias sin filtro por categoría y botón de
+copiar el feed, Lanzamientos (catálogo de 16 géneros, utilidades, resolver y página con tabla
+y tarjetas móviles equivalentes sin ids duplicados, columna de tipo, desplegable de género con
+«Todos» por defecto sin filtro de formato, paginación y estados), 404 con buscador y noticia
+aleatoria, resolución
 de banda, agenda editorial con sincronización y curación, contactos de prensa,
 `NameListInput`, `SeoService` (canonical, `noindex`, JSON-LD de artículo, `ItemList` de agenda
 y Lanzamientos, migas y enlace de feed), interceptor de autenticación (Bearer solo en
@@ -254,14 +264,17 @@ propio y de administradores) y listado de artículos por rol («Mis artículos»
 editoriales y «Editar»/«Ver» para el redactor; «Artículos» y todas las acciones para el
 administrador).
 
-**E2E** (Playwright, 34 tests) sobre Caddy + SSR + API + PostgreSQL en
-`http://localhost:8088`:
+**E2E** (Playwright, 39 tests) sobre Caddy + SSR + API + PostgreSQL en
+`http://localhost:8088`. Playwright usa dos proyectos Chromium: `chromium` (escritorio, toda
+la suite salvo el spec móvil) y `mobile-chromium` (dispositivo Pixel 7, solo
+`e2e/mobile.spec.ts`); `npm run e2e` ejecuta ambos y no necesita WebKit.
 
 | Spec | Tests | Contenido |
 |---|---|---|
-| `e2e/public.spec.ts` | 15 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), portada sin artículos repetidos entre titular, secundarios y últimas (con un máximo de seis tarjetas en últimas), cinta, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, esqueleto con una respuesta de API retrasada, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, copia de la URL del feed desde Noticias y el pie y `301` de feeds legados |
+| `e2e/public.spec.ts` | 16 | Portada y navegación (Inicio · Noticias · Lanzamientos · Agenda), portada sin artículos repetidos entre titular, secundarios y últimas (con un máximo de seis tarjetas en últimas), cinta con pausa/play, pausa en hover/focus y `prefers-reduced-motion`, volver arriba, detalle, Noticias con todos los artículos publicados y su categoría como etiqueta, esqueleto con una respuesta de API retrasada, redirects heredados y página fuera de rango, Lanzamientos (desplegable de género con «Todos» y 16 géneros, tabla con columna Tipo sin filtro de formato, estados, sin botón de calendario y paginación de tres páginas), cabecera y tabla de Lanzamientos sin scroll horizontal a 768 y 905 px, búsqueda, agenda sin contador ni botón de calendario y con paginación de tres páginas, 404 real y 404 con buscador/aleatorio, estáticas, sitemap/robots/feed global, copia de la URL del feed desde Noticias y el pie y `301` de feeds legados |
 | `e2e/admin.spec.ts` | 7 | Login obligatorio, ciclo crear→publicar→generar difusión→verificar→borrar, CRUD del radar con selector de género y aparición en la tabla pública de Lanzamientos, filtros, contactos de prensa, agenda editorial y flujo de roles: el administrador crea un redactor, el redactor solo ve «Mis artículos»/«Cuenta», es redirigido desde `/admin/radar`, crea un borrador con portada sin botones editoriales ni panel de difusión, la API le responde `403` en publicar y en secciones de administración y `200` en sus artículos, el administrador publica, el redactor lo ve en solo lectura y el administrador elimina artículo y perfil. Los tests que crean artículo, lanzamiento o perfil limpian en `finally` por la API de administración aunque fallen antes del borrado por la UI |
 | `e2e/a11y.spec.ts` | 12 | axe WCAG 2.1 AA: 11 páginas públicas (incluidas Noticias y Lanzamientos) y el login + panel autenticado (incluida `/admin/redactores`) |
+| `e2e/mobile.spec.ts` | 4 | Proyecto móvil Pixel 7 (Chromium): portada con cabecera hamburguesa, buscador, cinta sin recorte y pausa/play; Lanzamientos con tarjetas, filtro, paginación, sin scroll horizontal, ids únicos y axe; Agenda con calendario, filtros y paginación; detalle con lectura, relacionadas y cinta, también sin scroll horizontal |
 
 **Accesibilidad**: `@axe-core/playwright` con `wcag2a`, `wcag2aa`, `wcag21a` y `wcag21aa`.
 Criterio: cero violaciones.
@@ -269,8 +282,17 @@ Criterio: cero violaciones.
 **Lighthouse** (`lighthouserc.cjs`): móvil, 4 URLs (portada, Noticias, detalle y `/sobre`) y
 5 pasadas por URL con mediana. Umbrales 0,90 rendimiento, 0,95 accesibilidad, 0,90 buenas
 prácticas y 0,95 SEO. Informes en `reports/lighthouse/`. La CI ejecuta `npm run lighthouse`
-sobre esas cuatro URLs con el stack limpio; la pasada posterior a la reorganización
-(2026-12-18) superó los umbrales.
+sobre esas cuatro URLs con el stack limpio.
+
+Mediana de la pasada local del 2026-12-22, posterior al responsive de Lanzamientos, la cinta
+y la navegación (todas las aserciones superadas):
+
+| URL | Performance | A11y | Buenas prácticas | SEO |
+|---|---|---|---|---|
+| `/` | 0,94 | 1,00 | 1,00 | 1,00 |
+| `/articulos` | 0,97 | 1,00 | 1,00 | 1,00 |
+| `/articulos/metallica-anuncia-gira-europea-2027` | 0,92 | 1,00 | 1,00 | 1,00 |
+| `/sobre` | 1,00 | 1,00 | 1,00 | 1,00 |
 
 | Variable | Uso |
 |---|---|
@@ -304,7 +326,7 @@ src/app/
 │   ├── articles/      # tarjeta, Noticias, detalle, resolvers
 │   ├── bands/         # ficha de banda + resolver
 │   ├── home/          # portada + resolver
-│   ├── releases/      # Lanzamientos: tabla, catálogo de géneros, utilidades y resolver
+│   ├── releases/      # Lanzamientos: tabla/tarjetas móviles, catálogo de géneros, utilidades y resolver
 │   ├── search/        # búsqueda + resolver
 │   ├── static/        # sobre, contacto, privacidad y aviso legal
 │   └── not-found/

@@ -27,9 +27,12 @@
   (focusout)="resetScroll($event)"
 >
   <div
-    class="flex w-full flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap sm:gap-5 sm:px-6"
+    class="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5 sm:px-6"
   >
-    <div class="order-1 flex shrink-0 items-center gap-2" aria-hidden="true">
+    <div
+      class="col-start-1 row-start-1 flex shrink-0 items-center gap-2"
+      aria-hidden="true"
+    >
       <span class="size-2 rounded-full bg-blood ring-4 ring-blood/20"></span>
       <p
         class="font-display text-[11px] uppercase tracking-[0.24em] text-blood-soft"
@@ -38,9 +41,42 @@
       </p>
     </div>
 
-    <div class="relative order-2 w-full min-w-0 flex-1 sm:w-auto">
+    <button
+      type="button"
+      class="ticker-toggle col-start-2 row-start-1 grid size-8 shrink-0 place-items-center rounded-md border border-line text-muted transition hover:border-muted hover:text-bone sm:col-start-3"
+      [attr.aria-label]="
+        paused()
+          ? 'Reanudar la cinta de última hora'
+          : 'Pausar la cinta de última hora'
+      "
+      (click)="togglePaused()"
+    >
+      @if (paused()) {
+        <svg
+          viewBox="0 0 24 24"
+          class="size-4"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M8 5v14l11-7L8 5Z" />
+        </svg>
+      } @else {
+        <svg
+          viewBox="0 0 24 24"
+          class="size-4"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M7 5h4v14H7V5Zm6 0h4v14h-4V5Z" />
+        </svg>
+      }
+    </button>
+
+    <div
+      class="relative col-span-2 row-start-2 w-full min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1"
+    >
       <div class="ticker-viewport">
-        <div class="ticker-track">
+        <div class="ticker-track" [class.ticker-track--paused]="paused()">
           <!-- Copia decorativa para que el bucle sea continuo. -->
           <ul
             class="ticker-group ticker-group--clone flex shrink-0 items-stretch gap-3 pr-3"

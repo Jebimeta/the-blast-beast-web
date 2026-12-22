@@ -13,7 +13,31 @@ test.describe('Portal público', () => {
     const ticker = page.getByRole('region', { name: 'Última hora' });
     await expect(ticker).toBeVisible();
     await expect(ticker.getByRole('link')).toHaveCount(5);
-    await expect(ticker.getByRole('button')).toHaveCount(0);
+    const track = ticker.locator('.ticker-track');
+    await expect(track).toHaveCSS('animation-name', /ticker-slide$/);
+    await expect(track).toHaveCSS('animation-play-state', 'running');
+    const pause = ticker.getByRole('button', {
+      name: 'Pausar la cinta de última hora',
+    });
+    await expect(pause).toBeVisible();
+    await pause.click();
+    await expect(
+      ticker.getByRole('button', { name: 'Reanudar la cinta de última hora' }),
+    ).toBeVisible();
+    await expect(track).toHaveCSS('animation-play-state', 'paused');
+    await ticker
+      .getByRole('button', { name: 'Reanudar la cinta de última hora' })
+      .click();
+    await expect(track).toHaveCSS('animation-play-state', 'running');
+    // La pausa por hover y por foco del teclado dentro de la cinta se mantiene.
+    await ticker.locator('.ticker-viewport').hover();
+    await expect(track).toHaveCSS('animation-play-state', 'paused');
+    await page.mouse.move(0, 0);
+    await expect(track).toHaveCSS('animation-play-state', 'running');
+    await ticker.locator('ul:not([aria-hidden]) a').first().focus();
+    await expect(track).toHaveCSS('animation-play-state', 'paused');
+    await pause.focus();
+    await expect(track).toHaveCSS('animation-play-state', 'running');
 
     const sections = page.getByRole('navigation', { name: 'Secciones' });
     await expect(sections).toBeVisible();
@@ -83,6 +107,7 @@ test.describe('Portal público', () => {
       'none',
     );
     await expect(ticker.locator('.ticker-group--clone')).toBeHidden();
+    await expect(ticker.locator('.ticker-toggle')).toBeHidden();
   });
 
   test('la cinta de última hora aparece en las secciones', async ({ page }) => {
@@ -350,6 +375,7 @@ test.describe('Portal público', () => {
       name: 'Tabla de lanzamientos',
     });
     await expect(tableRegion).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Lanzamientos' })).toBeHidden();
 
     const headers = tableRegion.locator('thead th');
     await expect(headers).toHaveText([
@@ -500,6 +526,68 @@ test.describe('Portal público', () => {
       .click();
     await expect(page).toHaveURL(/\/lanzamientos$/);
     await expect(rows).toHaveCount(6);
+  });
+
+  test('cabecera y tabla de Lanzamientos caben sin scroll horizontal a 768 y 905 px', async ({
+    page,
+  }) => {
+    for (const width of [768, 905]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/lanzamientos');
+
+      const sections = page.getByRole('navigation', { name: 'Secciones' });
+      await expect(sections, `secciones a ${width}px`).toBeVisible();
+      await expect(sections.getByRole('link')).toHaveCount(4);
+      await expect(
+        page.locator('header form[role="search"]'),
+        `buscador de cabecera a ${width}px`,
+      ).toBeVisible();
+      await expect(
+        page.locator('header button[aria-controls="mobile-menu"]'),
+        `hamburguesa oculta a ${width}px`,
+      ).toBeHidden();
+
+      const tableRegion = page.getByRole('region', {
+        name: 'Tabla de lanzamientos',
+      });
+      await expect(tableRegion, `tabla a ${width}px`).toBeVisible();
+      await expect(
+        page.getByRole('list', { name: 'Lanzamientos' }),
+        `tarjetas ocultas a ${width}px`,
+      ).toBeHidden();
+
+      const metrics = await tableRegion.evaluate((region) => {
+        const table = region.querySelector('table');
+        const listen = Array.from(
+          region.querySelectorAll('thead th'),
+        ).find((header) => header.textContent?.trim() === 'Escuchar');
+        return {
+          viewport: window.innerWidth,
+          document: document.documentElement.scrollWidth,
+          regionClient: region.clientWidth,
+          regionScroll: region.scrollWidth,
+          tableRight: table?.getBoundingClientRect().right ?? null,
+          listenRight: listen?.getBoundingClientRect().right ?? null,
+          regionRight: region.getBoundingClientRect().right,
+        };
+      });
+
+      expect(
+        metrics.document,
+        `scroll horizontal del documento a ${width}px`,
+      ).toBeLessThanOrEqual(metrics.viewport + 1);
+      expect(
+        metrics.regionScroll,
+        `scroll horizontal de la tabla a ${width}px`,
+      ).toBeLessThanOrEqual(metrics.regionClient + 1);
+      expect(metrics.tableRight, `borde de la tabla a ${width}px`).toBeLessThanOrEqual(
+        metrics.viewport + 1,
+      );
+      expect(
+        metrics.listenRight,
+        `columna Escuchar dentro de la tabla a ${width}px`,
+      ).toBeLessThanOrEqual(metrics.regionRight + 1);
+    }
   });
 
   test('la búsqueda full-text devuelve resultados', async ({ page }) => {
