@@ -8,14 +8,44 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ArticleSummary } from '../../core/api/article.models';
-import { formatDate } from '../../core/format';
+import type { ConcertSummary } from '../../core/api/concert.models';
+import type { ReleaseSummary } from '../../core/api/release.models';
+import { formatDate, formatEventShortDate, formatEventTime } from '../../core/format';
 import { SeoService } from '../../core/seo/seo.service';
 import { LatestTicker } from '../../layout/latest-ticker/latest-ticker';
 import { ArticleCard } from '../articles/article-card';
-import type { HomeData } from './home.resolver';
+import {
+  formatReleaseDate,
+  releaseGenreLabel,
+  releaseTypeLabel,
+} from '../releases/release.utils';
+import {
+  HOME_CONCERTS_SIZE,
+  HOME_RELEASES_SIZE,
+  type HomeData,
+} from './home.resolver';
 
 /** Número máximo de tarjetas en «Últimas noticias». */
 const LATEST_SIZE = 6;
+
+const CONCERT_STATUS_LABELS: Partial<Record<ConcertSummary['status'], string>> = {
+  POSTPONED: 'Aplazado',
+  RESCHEDULED: 'Nueva fecha',
+};
+
+interface HomeRelease {
+  release: ReleaseSummary;
+  date: string;
+  type: string;
+  genre: string | null;
+}
+
+interface HomeConcert {
+  concert: ConcertSummary;
+  date: string;
+  time: string;
+  statusLabel: string | null;
+}
 
 @Component({
   selector: 'app-home-page',
@@ -71,11 +101,39 @@ export class HomePage {
     return unique;
   });
 
+  protected readonly releases = computed<HomeRelease[]>(() =>
+    this.home()
+      .releases.content.slice(0, HOME_RELEASES_SIZE)
+      .map((release) => ({
+        release,
+        date: formatReleaseDate(release.releaseDate),
+        type: releaseTypeLabel(release.type),
+        genre: releaseGenreLabel(release.genre),
+      })),
+  );
+
+  protected readonly concerts = computed<HomeConcert[]>(() =>
+    this.home()
+      .concerts.content.slice(0, HOME_CONCERTS_SIZE)
+      .map((concert) => ({
+        concert,
+        date: formatEventShortDate(concert.startAt),
+        time: concert.timeTba
+          ? 'Hora por confirmar'
+          : formatEventTime(concert.startAt),
+        statusLabel: CONCERT_STATUS_LABELS[concert.status] ?? null,
+      })),
+  );
+
   protected readonly ticker = computed(() =>
     this.home().latest.content.slice(0, 5),
   );
   protected readonly isEmpty = computed(
-    () => !this.lead() && this.latest().length === 0,
+    () =>
+      !this.lead() &&
+      this.latest().length === 0 &&
+      this.releases().length === 0 &&
+      this.concerts().length === 0,
   );
 
   protected readonly leadDate = computed(() =>

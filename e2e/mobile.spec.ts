@@ -82,6 +82,34 @@ test.describe('Experiencia móvil', () => {
       .click();
     await expect(track).toHaveCSS('animation-play-state', 'running');
 
+    const releases = page.getByRole('region', {
+      name: 'Próximos lanzamientos',
+    });
+    await expect(releases).toBeVisible();
+    await expect(releases.getByRole('listitem')).toHaveCount(3);
+    await expect(
+      releases.getByRole('link', { name: 'Ver todos los lanzamientos' }),
+    ).toHaveAttribute('href', '/lanzamientos');
+
+    const concerts = page.getByRole('region', {
+      name: 'Próximos conciertos',
+    });
+    await expect(concerts).toBeVisible();
+    await expect(concerts.getByRole('listitem')).toHaveCount(3);
+    await expect(
+      concerts.getByRole('link', { name: 'Ver agenda de conciertos' }),
+    ).toHaveAttribute('href', '/agenda');
+
+    const releasesBox = await releases.boundingBox();
+    const concertsBox = await concerts.boundingBox();
+    expect(releasesBox).not.toBeNull();
+    expect(concertsBox).not.toBeNull();
+    // En móvil los bloques se apilan en una sola columna.
+    expect(concertsBox!.y).toBeGreaterThanOrEqual(
+      releasesBox!.y + releasesBox!.height - 1,
+    );
+    await expectNoHorizontalOverflow(page, 'portada con bloques');
+
     // En móvil la barra de secciones vive dentro del menú hamburguesa.
     await expect(
       page.getByRole('navigation', { name: 'Secciones' }),

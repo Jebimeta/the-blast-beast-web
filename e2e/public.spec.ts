@@ -94,6 +94,118 @@ test.describe('Portal público', () => {
     expect(new Set(homeArticleHrefs).size).toBe(homeArticleHrefs.length);
   });
 
+  test('la portada adelanta los próximos lanzamientos y conciertos', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    const releases = page.getByRole('region', {
+      name: 'Próximos lanzamientos',
+    });
+    await expect(releases).toBeVisible();
+    await expect(
+      releases.getByRole('heading', {
+        name: 'Próximos lanzamientos',
+        level: 2,
+      }),
+    ).toBeVisible();
+    await expect(releases).toContainText('En el radar');
+    const releasesLink = releases.getByRole('link', {
+      name: 'Ver todos los lanzamientos',
+    });
+    await expect(releasesLink).toBeVisible();
+    await expect(releasesLink).toContainText('Ver todos →');
+    await expect(releasesLink).toHaveAttribute('href', '/lanzamientos');
+
+    const releaseItems = releases.getByRole('listitem');
+    await expect(releaseItems).toHaveCount(3);
+
+    const firstRelease = releaseItems.nth(0);
+    await expect(firstRelease).toContainText('Nightwish');
+    await expect(firstRelease).toContainText('Decades of Silence');
+    await expect(firstRelease).toContainText('Recopilatorio');
+    await expect(firstRelease).toContainText('Metal Sinfónico');
+    await expect(firstRelease).toContainText('Nuclear Blast');
+    await expect(firstRelease).not.toContainText('Destacado');
+    await expect(firstRelease.locator('time')).toHaveAttribute(
+      'datetime',
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
+
+    const secondRelease = releaseItems.nth(1);
+    await expect(secondRelease).toContainText('Gojira');
+    await expect(secondRelease).toContainText('The Silent Tide');
+    await expect(secondRelease).toContainText('Single');
+    await expect(secondRelease).toContainText('Death Metal');
+
+    const featuredRelease = releaseItems.nth(2);
+    await expect(featuredRelease).toContainText('Metallica');
+    await expect(featuredRelease).toContainText('The Forge of Fury');
+    await expect(featuredRelease).toContainText('Álbum');
+    await expect(featuredRelease).toContainText('Destacado');
+    await expect(featuredRelease).toContainText('Thrash Metal');
+    await expect(featuredRelease).toContainText('Blackened Recordings');
+
+    // El seed no trae enlaces de escucha: no se inventan enlaces externos.
+    await expect(
+      releases.getByRole('link', { name: /Escuchar/i }),
+    ).toHaveCount(0);
+
+    const concerts = page.getByRole('region', { name: 'Próximos conciertos' });
+    await expect(concerts).toBeVisible();
+    await expect(
+      concerts.getByRole('heading', { name: 'Próximos conciertos', level: 2 }),
+    ).toBeVisible();
+    await expect(concerts).toContainText('Agenda');
+    const agendaLink = concerts.getByRole('link', {
+      name: 'Ver agenda de conciertos',
+    });
+    await expect(agendaLink).toBeVisible();
+    await expect(agendaLink).toContainText('Ver agenda →');
+    await expect(agendaLink).toHaveAttribute('href', '/agenda');
+
+    const concertItems = concerts.getByRole('listitem');
+    await expect(concertItems).toHaveCount(3);
+
+    const firstConcert = concertItems.nth(0);
+    await expect(firstConcert).toContainText('Iron Maiden: Run For Your Lives');
+    await expect(firstConcert).toContainText('WiZink Center');
+    await expect(firstConcert).toContainText('Madrid');
+    await expect(firstConcert.locator('time')).toHaveAttribute(
+      'datetime',
+      /^\d{4}-\d{2}-\d{2}T/,
+    );
+    await expect(
+      firstConcert.getByRole('link', { name: 'Iron Maiden: Run For Your Lives' }),
+    ).toHaveAttribute('href', '/agenda#demo-iron-maiden-madrid');
+
+    const secondConcert = concertItems.nth(1);
+    await expect(secondConcert).toContainText('Nightwish: Yesterwynde Tour');
+    await expect(secondConcert).toContainText('Palau Sant Jordi');
+    await expect(secondConcert).toContainText('Barcelona');
+    await expect(
+      secondConcert.getByRole('link', { name: 'Nightwish: Yesterwynde Tour' }),
+    ).toHaveAttribute('href', '/agenda#demo-nightwish-barcelona');
+
+    const thirdConcert = concertItems.nth(2);
+    await expect(thirdConcert).toContainText('Ghost: Skeletá Ritual');
+    await expect(thirdConcert).toContainText('Movistar Arena');
+    await expect(thirdConcert).toContainText('Madrid');
+    await expect(
+      thirdConcert.getByRole('link', { name: 'Ghost: Skeletá Ritual' }),
+    ).toHaveAttribute('href', '/agenda#demo-ghost-madrid');
+
+    // El enlace de un concierto lleva a la agenda y posiciona su ficha.
+    await firstConcert
+      .getByRole('link', { name: 'Iron Maiden: Run For Your Lives' })
+      .click();
+    await expect(page).toHaveURL(/\/agenda#demo-iron-maiden-madrid$/);
+    await expect(page.locator('#demo-iron-maiden-madrid')).toBeVisible();
+    await expect(
+      page.getByRole('navigation', { name: 'Migas de pan' }),
+    ).toContainText('Agenda');
+  });
+
   test('la cinta de última hora respeta prefers-reduced-motion', async ({
     page,
   }) => {
