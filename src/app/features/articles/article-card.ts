@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ArticleSummary } from '../../core/api/article.models';
-import { formatDate } from '../../core/format';
+import { formatDate, formatReadingTime } from '../../core/format';
 
 @Component({
   selector: 'app-article-card',
@@ -22,6 +22,9 @@ export class ArticleCard {
 
   protected readonly published = computed(() =>
     formatDate(this.article().publishedAt),
+  );
+  protected readonly readingTime = computed(() =>
+    formatReadingTime(this.article().readingMinutes),
   );
   protected readonly bandNames = computed(() =>
     this.article()

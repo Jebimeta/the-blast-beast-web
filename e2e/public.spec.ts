@@ -258,9 +258,13 @@ test.describe('Portal público', () => {
       .toBeLessThan(50);
   });
 
-  test('el detalle de un artículo muestra cuerpo, autor y fecha', async ({
+  test('el detalle de un artículo muestra cuerpo, autor, lectura, etiquetas y compartir', async ({
     page,
   }) => {
+    await page.context().grantPermissions([
+      'clipboard-read',
+      'clipboard-write',
+    ]);
     await page.goto(`/articulos/${SEED_ARTICLE}`);
 
     await expect(page.locator('main#contenido h1')).toContainText(
@@ -271,12 +275,74 @@ test.describe('Portal público', () => {
       'Redacción Blast Beast',
     );
     await expect(page.locator('time[datetime]').first()).toBeVisible();
+    await expect(page.locator('main#contenido')).toContainText(
+      /\d+ min de lectura/,
+    );
+
+    const tags = page.getByRole('region', { name: 'Etiquetas' });
+    await expect(tags).toBeVisible();
+    await expect(tags.getByRole('link')).toHaveCount(1);
+    await expect(
+      tags.getByRole('link', { name: 'Giras', exact: true }),
+    ).toHaveAttribute('href', '/articulos?tag=giras');
+
+    const bands = page.getByRole('region', { name: 'Bandas mencionadas' });
+    await expect(bands.getByRole('link', { name: /Metallica/ })).toHaveAttribute(
+      'href',
+      '/bandas/metallica',
+    );
 
     const related = page.getByRole('region', {
       name: 'Noticias anteriores',
     });
     await expect(related).toBeVisible();
     await expect(related.getByRole('link').first()).toBeVisible();
+
+    const share = page.getByRole('region', { name: 'Compartir' });
+    await expect(share).toBeVisible();
+    // Chromium de escritorio no ofrece Web Share: no se inventa el botón nativo.
+    await expect(
+      share.getByRole('button', { name: 'Compartir', exact: true }),
+    ).toHaveCount(0);
+    const articleUrl = new URL(
+      `/articulos/${SEED_ARTICLE}`,
+      page.url(),
+    ).href;
+
+    const whatsapp = share.getByRole('link', {
+      name: /Compartir en WhatsApp/,
+    });
+    await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=/);
+    await expect(whatsapp).toHaveAttribute('target', '_blank');
+    expect(
+      new URL((await whatsapp.getAttribute('href')) ?? '').searchParams.get(
+        'text',
+      ),
+    ).toContain(articleUrl);
+
+    const x = share.getByRole('link', { name: /Compartir en X/ });
+    await expect(x).toHaveAttribute('target', '_blank');
+    expect(
+      new URL((await x.getAttribute('href')) ?? '').searchParams.get('url'),
+    ).toBe(articleUrl);
+
+    const facebook = share.getByRole('link', {
+      name: /Compartir en Facebook/,
+    });
+    await expect(facebook).toHaveAttribute('target', '_blank');
+    expect(
+      new URL((await facebook.getAttribute('href')) ?? '').searchParams.get(
+        'u',
+      ),
+    ).toBe(articleUrl);
+
+    await share.getByRole('button', { name: 'Copiar enlace' }).click();
+    await expect(share.getByRole('status')).toContainText(
+      'Enlace copiado al portapapeles.',
+    );
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      articleUrl,
+    );
 
     const breadcrumbs = page.getByRole('navigation', {
       name: 'Migas de pan',
@@ -289,6 +355,105 @@ test.describe('Portal público', () => {
     await expect(
       page.locator('main#contenido a[href^="/categorias/"]'),
     ).toHaveCount(0);
+  });
+
+  test('las etiquetas del detalle filtran Noticias y permiten volver al archivo', async ({
+    page,
+  }) => {
+    await page.goto(`/articulos/${SEED_ARTICLE}`);
+
+    await page
+      .getByRole('region', { name: 'Etiquetas' })
+      .getByRole('link', { name: 'Giras', exact: true })
+      .click();
+
+    await expect(page).toHaveURL(/\/articulos\?tag=giras$/);
+    await expect(
+      page.getByRole('heading', {
+        name: 'Noticias sobre «Giras»',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page).toHaveTitle(
+      'Noticias sobre «Giras» — The Blast Beast',
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      /\/articulos\?tag=giras$/,
+    );
+    await expect(page.locator('main#contenido')).toContainText(
+      'Etiqueta: Giras',
+    );
+    const cards = page.locator('main#contenido article');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toContainText(
+      'Metallica anuncia una gira europea',
+    );
+    await expect(cards.last()).toContainText('Sabaton anuncia tres fechas');
+    await expect(cards.first()).toContainText(/\d+ min de lectura/);
+    await expect(cards.filter({ hasText: 'Resurrection Fest' })).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Quitar filtro' }).click();
+    await expect(page).toHaveURL(/\/articulos$/);
+    await expect(
+      page.getByRole('heading', { name: 'Todas las noticias', exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      /\/articulos$/,
+    );
+    await expect(page.locator('main#contenido')).not.toContainText('Etiqueta:');
+
+    await page.goto('/articulos?tag=no-existe');
+    await expect(
+      page.getByRole('heading', {
+        name: 'Noticias sobre «No Existe»',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.locator('main#contenido')).toContainText(
+      'No hay noticias con la etiqueta «No Existe»',
+    );
+    await expect(
+      page.getByRole('link', { name: 'Ver todas las noticias' }),
+    ).toHaveAttribute('href', '/articulos');
+  });
+
+  test('el detalle usa el menú nativo de compartir si el navegador lo ofrece', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const target = window as typeof window & { __shareCalls?: ShareData[] };
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: (data: ShareData) => {
+          target.__shareCalls = [...(target.__shareCalls ?? []), data];
+          return Promise.resolve();
+        },
+      });
+    });
+    await page.goto(`/articulos/${SEED_ARTICLE}`);
+
+    const share = page.getByRole('region', { name: 'Compartir' });
+    const native = share.getByRole('button', {
+      name: 'Compartir',
+      exact: true,
+    });
+    await expect(native).toBeVisible();
+    await native.click();
+
+    const calls = await page.evaluate(
+      () =>
+        (window as typeof window & { __shareCalls?: ShareData[] })
+          .__shareCalls ?? [],
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0].title).toBe(
+      'Metallica anuncia una gira europea de estadios en 2027',
+    );
+    expect(calls[0].url).toBe(
+      new URL(`/articulos/${SEED_ARTICLE}`, page.url()).href,
+    );
   });
 
   test('Noticias reúne todos los artículos publicados sin filtrar por categoría', async ({

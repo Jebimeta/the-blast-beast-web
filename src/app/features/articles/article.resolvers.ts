@@ -10,9 +10,12 @@ import type {
 import { emptyArticlePage } from '../home/home.resolver';
 
 const PAGE_SIZE = 9;
+const TAG_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export interface ArticleListData {
   page: ArticlePage;
+  /** Slug de la etiqueta activa en `/articulos?tag=<slug>`, si la hay. */
+  tag: string | null;
 }
 
 export interface ArticleDetailData {
@@ -51,21 +54,30 @@ function parsePage(value: string | null): number {
   return Number.isInteger(page) && page > 0 ? page : 0;
 }
 
+function parseTag(value: string | null): string | null {
+  const tag = value?.trim().toLowerCase() ?? '';
+  return tag.length > 0 && tag.length <= 80 && TAG_SLUG_PATTERN.test(tag)
+    ? tag
+    : null;
+}
+
 export const articleListResolver: ResolveFn<ArticleListData> = (
   route: ActivatedRouteSnapshot,
 ) => {
   const api = inject(ArticleApiService);
   const page = parsePage(route.queryParamMap.get('page'));
+  const tag = parseTag(route.queryParamMap.get('tag'));
 
   return api
     .listArticles({
       page,
       size: PAGE_SIZE,
       sort: 'latest',
+      tag: tag ?? undefined,
     })
     .pipe(
-      map((articlePage) => ({ page: articlePage })),
-      catchError(() => of({ page: emptyArticlePage })),
+      map((articlePage) => ({ page: articlePage, tag })),
+      catchError(() => of({ page: emptyArticlePage, tag })),
     );
 };
 

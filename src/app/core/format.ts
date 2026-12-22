@@ -48,6 +48,28 @@ export function formatShortDate(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? '' : shortDateFormatter.format(date);
 }
 
+/** Minutos de lectura estimados; vacío si el artículo no tiene texto. */
+export function formatReadingTime(
+  minutes: number | null | undefined,
+): string {
+  if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) {
+    return '';
+  }
+  return `${Math.max(1, Math.round(minutes))} min de lectura`;
+}
+
+/** Convierte un slug de etiqueta en una etiqueta legible: `heavy-metal` → `Heavy Metal`. */
+export function formatSlugLabel(slug: string | null | undefined): string {
+  if (!slug) {
+    return '';
+  }
+  return slug
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
 /** Fecha larga del evento, siempre en hora peninsular. */
 export function formatEventDate(value: string | null | undefined): string {
   if (!value) {

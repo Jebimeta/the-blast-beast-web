@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { ArticleSummary } from '../../core/api/article.models';
+import { formatSlugLabel } from '../../core/format';
 import { SeoService } from '../../core/seo/seo.service';
 import { LatestTicker } from '../../layout/latest-ticker/latest-ticker';
 import { ArticleCard } from './article-card';
@@ -40,8 +41,30 @@ export class ArticleListPage {
   private readonly destroyRef = inject(DestroyRef);
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
-  protected readonly title = 'Todas las noticias';
-  protected readonly description = DESCRIPTION;
+  protected readonly activeTag = computed(() => this.list().tag);
+  protected readonly tagLabel = computed(() => {
+    const slug = this.list().tag;
+    if (!slug) {
+      return '';
+    }
+    for (const article of this.list().page.content) {
+      const match = article.tags.find((tag) => tag.slug === slug);
+      if (match) {
+        return match.name;
+      }
+    }
+    return formatSlugLabel(slug);
+  });
+  protected readonly title = computed(() => {
+    const label = this.tagLabel();
+    return label ? `Noticias sobre «${label}»` : 'Todas las noticias';
+  });
+  protected readonly description = computed(() => {
+    const label = this.tagLabel();
+    return label
+      ? `Todas las noticias de heavy metal etiquetadas como «${label}», ordenadas de la más reciente a la más antigua.`
+      : DESCRIPTION;
+  });
   protected readonly copyStatus = signal<CopyStatus>('idle');
   protected readonly feedUrl = this.resolveFeedUrl();
   protected readonly hasResults = computed(
@@ -63,11 +86,20 @@ export class ArticleListPage {
 
     effect(() => {
       const page = this.list().page.page;
-      const path = page > 0 ? `/articulos?page=${page}` : '/articulos';
+      const tag = this.activeTag();
+      const params = new URLSearchParams();
+      if (tag) {
+        params.set('tag', tag);
+      }
+      if (page > 0) {
+        params.set('page', String(page));
+      }
+      const query = params.toString();
+      const path = query ? `/articulos?${query}` : '/articulos';
 
       this.seo.apply({
-        title: 'Todas las noticias — The Blast Beast',
-        description: DESCRIPTION,
+        title: `${this.title()} — The Blast Beast`,
+        description: this.description(),
         path,
       });
 

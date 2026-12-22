@@ -29,11 +29,25 @@
           <h1
             class="mt-3 font-display text-5xl uppercase leading-[0.92] sm:text-6xl"
           >
-            {{ title }}
+            {{ title() }}
           </h1>
           <p class="mt-5 text-lg leading-relaxed text-muted">
-            {{ description }}
+            {{ description() }}
           </p>
+          @if (activeTag()) {
+            <div class="mt-5 flex flex-wrap items-center gap-3">
+              <span
+                class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-bone"
+              >
+                Etiqueta: {{ tagLabel() }}
+              </span>
+              <a
+                routerLink="/articulos"
+                class="font-mono text-[10px] uppercase tracking-[0.16em] text-blood-soft underline underline-offset-4 transition hover:text-bone"
+                >Quitar filtro</a
+              >
+            </div>
+          }
         </div>
 
         <div class="flex flex-col items-start gap-2 sm:items-end">
@@ -136,6 +150,18 @@
             Volver a la primera página
           </button>
         </div>
+      </div>
+    } @else if (activeTag()) {
+      <div class="mt-8 rounded-xl border border-line bg-surface p-8">
+        <p class="font-display text-lg uppercase tracking-wide">
+          No hay noticias con la etiqueta «{{ tagLabel() }}»
+        </p>
+        <p class="mt-2 text-sm text-muted">
+          Prueba con otra etiqueta o consulta todo el archivo.
+        </p>
+        <a routerLink="/articulos" class="btn-ghost mt-5 !px-4 !py-2 !text-xs"
+          >Ver todas las noticias</a
+        >
       </div>
     } @else {
       <div class="mt-8 rounded-xl border border-line bg-surface p-8">

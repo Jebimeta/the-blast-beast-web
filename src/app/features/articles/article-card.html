@@ -26,6 +26,10 @@
       <time [attr.datetime]="article().publishedAt" class="text-muted">{{
         published()
       }}</time>
+      @if (readingTime()) {
+        <span aria-hidden="true" class="text-line">/</span>
+        <span class="text-muted">{{ readingTime() }}</span>
+      }
     </div>
 
     <h3

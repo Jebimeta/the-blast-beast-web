@@ -4,6 +4,7 @@ import { SEED_ARTICLE, expectNoAxeViolations, loginAsAdmin } from './support';
 const PUBLIC_PAGES = [
   { path: '/', label: 'portada' },
   { path: '/articulos', label: 'Noticias' },
+  { path: '/articulos?tag=giras', label: 'Noticias filtradas por etiqueta' },
   { path: `/articulos/${SEED_ARTICLE}`, label: 'detalle de artículo' },
   { path: '/lanzamientos', label: 'Lanzamientos' },
   { path: '/buscar?q=metallica', label: 'búsqueda' },

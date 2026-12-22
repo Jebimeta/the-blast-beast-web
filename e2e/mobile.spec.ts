@@ -279,7 +279,35 @@ test.describe('Experiencia móvil', () => {
     });
     await expect(related).toBeVisible();
     await expect(related.getByRole('link').first()).toBeVisible();
+    await expect(page.locator('main#contenido')).toContainText(
+      /\d+ min de lectura/,
+    );
+
+    const tags = page.getByRole('region', { name: 'Etiquetas' });
+    await expect(
+      tags.getByRole('link', { name: 'Giras', exact: true }),
+    ).toBeVisible();
+    const share = page.getByRole('region', { name: 'Compartir' });
+    await expect(share).toBeVisible();
+    await expect(
+      share.getByRole('button', { name: 'Copiar enlace' }),
+    ).toBeVisible();
+    await expect(
+      share.getByRole('link', { name: /Compartir en WhatsApp/ }),
+    ).toBeVisible();
     await expectNoHorizontalOverflow(page, 'detalle de artículo');
     await expectUniqueIds(page, 'detalle de artículo');
+
+    await tags.getByRole('link', { name: 'Giras', exact: true }).click();
+    await expect(page).toHaveURL(/\/articulos\?tag=giras$/);
+    await expect(
+      page.getByRole('heading', {
+        name: 'Noticias sobre «Giras»',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.locator('app-article-card')).toHaveCount(2);
+    await expectNoHorizontalOverflow(page, 'Noticias filtradas por etiqueta');
+    await expectUniqueIds(page, 'Noticias filtradas por etiqueta');
   });
 });

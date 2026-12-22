@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import type { ArticleSummary } from '../../core/api/article.models';
 import { ArticleListPage } from './article-list-page';
 import type { ArticleListData } from './article.resolvers';
@@ -27,6 +27,7 @@ const data: ArticleListData = {
     first: true,
     last: true,
   },
+  tag: null,
 };
 
 const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
@@ -143,5 +144,92 @@ describe('ArticleListPage', () => {
     fixture.detectChanges();
 
     expect(statusText(fixture)).toContain('No se pudo copiar');
+  });
+
+  it('filtra por etiqueta, adapta título y canonical y permite quitarla', () => {
+    const fixture = TestBed.createComponent(ArticleListPage);
+    fixture.componentRef.setInput('list', {
+      ...data,
+      page: {
+        ...data.page,
+        content: [
+          {
+            ...article,
+            tags: [{ id: 1, slug: 'giras', name: 'Giras' }],
+          },
+        ],
+      },
+      tag: 'giras',
+    });
+    fixture.componentRef.setInput('ticker', []);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('h1').textContent.trim()).toBe(
+      'Noticias sobre «Giras»',
+    );
+    expect(fixture.nativeElement.textContent).toContain('Etiqueta: Giras');
+    expect(document.title).toBe('Noticias sobre «Giras» — The Blast Beast');
+    expect(
+      document.head
+        .querySelector('link[rel="canonical"]')
+        ?.getAttribute('href'),
+    ).toMatch(/\/articulos\?tag=giras$/);
+
+    const clearLink = fixture.nativeElement.querySelector(
+      'a[href="/articulos"]',
+    ) as HTMLAnchorElement | null;
+    expect(clearLink?.textContent?.trim()).toBe('Quitar filtro');
+  });
+
+  it('usa el slug legible cuando la etiqueta no tiene nombre en la página', () => {
+    const fixture = TestBed.createComponent(ArticleListPage);
+    fixture.componentRef.setInput('list', {
+      page: {
+        ...data.page,
+        content: [],
+        totalElements: 0,
+        totalPages: 0,
+      },
+      tag: 'heavy-metal',
+    });
+    fixture.componentRef.setInput('ticker', []);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('h1').textContent.trim()).toBe(
+      'Noticias sobre «Heavy Metal»',
+    );
+    expect(fixture.nativeElement.textContent).toContain(
+      'No hay noticias con la etiqueta «Heavy Metal»',
+    );
+    expect(
+      fixture.nativeElement.querySelector('a[href="/articulos"]'),
+    ).not.toBeNull();
+  });
+
+  it('mantiene la etiqueta al cambiar de página', () => {
+    const fixture = TestBed.createComponent(ArticleListPage);
+    fixture.componentRef.setInput('list', {
+      ...data,
+      page: { ...data.page, totalPages: 2, last: false },
+      tag: 'giras',
+    });
+    fixture.componentRef.setInput('ticker', []);
+    fixture.detectChanges();
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+
+    const next = (
+      Array.from(
+        fixture.nativeElement.querySelectorAll('button'),
+      ) as HTMLButtonElement[]
+    ).find((button) => button.textContent?.includes('Siguiente'));
+    next?.click();
+
+    expect(navigate).toHaveBeenCalledWith([], {
+      relativeTo: expect.anything(),
+      queryParams: { page: 1 },
+      queryParamsHandling: 'merge',
+    });
   });
 });
