@@ -370,17 +370,26 @@ Criterio: cero violaciones.
 prácticas y 0,95 SEO. Informes en `reports/lighthouse/`. La CI ejecuta `npm run lighthouse`
 sobre esas cuatro URLs con el stack limpio.
 
-Mediana de la pasada local del 2026-12-23, tras la sección 6 (invitaciones, flujo
-editorial, previsualización, auditoría y resumen editorial; todas las aserciones
-superadas). La primera ejecución de ese día tuvo picos puntuales de TBT por contención de la
-máquina; esta tabla corresponde a la segunda pasada, con la máquina en calma:
+Mediana de la pasada local del 2026-12-23, tras la sección 6 y el arreglo del CLS (todas
+las aserciones superadas, con CLS 0,0000 en las 20 pasadas):
 
 | URL | Performance | A11y | Buenas prácticas | SEO |
 |---|---|---|---|---|
-| `/` | 0,93 | 1,00 | 1,00 | 1,00 |
-| `/articulos` | 0,96 | 1,00 | 1,00 | 1,00 |
-| `/articulos/metallica-anuncia-gira-europea-2027` | 0,90 | 1,00 | 1,00 | 1,00 |
+| `/` | 0,95 | 1,00 | 1,00 | 1,00 |
+| `/articulos` | 0,98 | 1,00 | 1,00 | 1,00 |
+| `/articulos/metallica-anuncia-gira-europea-2027` | 0,93 | 1,00 | 1,00 | 1,00 |
 | `/sobre` | 1,00 | 1,00 | 1,00 | 1,00 |
+
+El detalle llegó a fallar en CI con un CLS de 0,231 (`performance` 0,83 de mediana): el CSS
+crítico inline que genera Angular con Beasties (0.5.4, y también 0.5.7) serializa mal las
+reglas `@property` de Tailwind 4 (`};@property`), el navegador solo registra la primera y
+`--tw-border-style` queda sin definir; los bordes pasan de 0 a 1 px al aplicarse la hoja
+completa asíncrona y empujan la sección del artículo 4 px. Para eliminar la discrepancia en
+origen, `angular.json` fija en producción `optimization.styles.inlineCritical: false`
+(manteniendo la minificación): la hoja completa se sirve como stylesheet normal y
+render-blocking, no hay dos árboles de estilos y el CLS queda en 0. No se debilitó ningún
+umbral. Con `inlineCritical` desactivado tampoco se emite el loader inline de Beasties, así
+que la CSP de Caddy usa solo `script-src 'self'`.
 
 | Variable | Uso |
 |---|---|
@@ -449,7 +458,10 @@ perfiles de redacción y administración.
 
 La hidratación incremental está desactivada (`withNoIncrementalHydration()`) porque la app
 no usa `@defer` y así se evitan los scripts inline de event replay, incompatibles con la CSP
-estricta de producción. Si se añaden bloques `@defer`, hay que revisar la CSP.
+estricta de producción. El CSS crítico inline también está desactivado
+(`optimization.styles.inlineCritical: false` en `angular.json`) por el fallo de serialización
+de `@property` de Beasties; ver la sección de Lighthouse. Si se añaden bloques `@defer` o se
+reactiva el CSS crítico, hay que revisar la CSP.
 
 ## Licencia
 
