@@ -35,10 +35,9 @@
     />
     <style>
       /*
-       * El CSS crítico no incluye @font-face, así que estos fallbacks deben
-       * estar inline para existir ya en el primer layout. Sus métricas están
-       * ajustadas a Oswald/Inter para que el intercambio posterior no cambie
-       * el número de líneas ni provoque CLS.
+       * Fallbacks con métricas ajustadas a Oswald/Inter para que el intercambio
+       * de fuentes no cambie el número de líneas ni provoque CLS. Se declaran
+       * también inline para estar disponibles desde el primer layout.
        */
       @font-face {
         font-family: "Inter Fallback";

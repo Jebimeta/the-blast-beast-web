@@ -254,7 +254,7 @@ export class SeoService {
     if (data.sizes) {
       link.setAttribute('imagesizes', data.sizes);
     }
-    // Antes del CSS crítico: el escáner de precarga lo ve cuanto antes.
+    // Al principio del head: el escáner de precarga lo ve cuanto antes.
     const criticalStyle = this.document.head.querySelector('style');
     if (criticalStyle) {
       this.document.head.insertBefore(link, criticalStyle);
