@@ -62,6 +62,13 @@ export class ArticleApiService {
     );
   }
 
+  /** Artículo por enlace de previsualización, sin importar su estado editorial. */
+  getPreview(token: string): Observable<ArticleDetail> {
+    return this.http.get<ArticleDetail>(
+      `${this.baseUrl}/api/v1/preview/${encodeURIComponent(token)}`,
+    );
+  }
+
   listCategories(): Observable<CategoryResponse[]> {
     return this.http.get<CategoryResponse[]>(`${this.baseUrl}/api/v1/categories`);
   }

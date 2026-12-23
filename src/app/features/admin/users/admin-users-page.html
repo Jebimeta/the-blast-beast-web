@@ -14,13 +14,14 @@
       [attr.aria-expanded]="showCreate()"
       (click)="toggleCreate()"
     >
-      {{ showCreate() ? 'Cerrar' : '+ Nuevo redactor' }}
+      {{ showCreate() ? 'Cerrar' : '+ Invitar redactor' }}
     </button>
   </div>
 
   <p class="mt-5 rounded-md border border-line bg-surface px-4 py-3 text-xs text-muted">
-    Los perfiles de redactor solo pueden crear y editar sus propios borradores. Publicar,
-    despublicar, archivar y eliminar sigue reservado a administración.
+    Los perfiles de redactor solo pueden crear y editar sus propios borradores y enviarlos a
+    revisión. Publicar, despublicar, archivar y eliminar sigue reservado a administración.
+    Las altas se hacen por invitación: la persona invitada elige su propia contraseña.
   </p>
 
   @if (showCreate()) {
@@ -30,7 +31,12 @@
       (ngSubmit)="submitCreate()"
       novalidate
     >
-      <p class="font-display text-sm uppercase tracking-wider">Nuevo redactor</p>
+      <p class="font-display text-sm uppercase tracking-wider">Invitar redactor</p>
+      <p class="text-xs leading-relaxed text-muted">
+        Se enviará una invitación por correo si el servidor tiene el envío configurado. En caso
+        contrario se mostrará aquí un enlace para compartir. La invitación caduca a las 72 horas
+        y la persona invitada elegirá su contraseña al aceptarla.
+      </p>
 
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
@@ -71,28 +77,6 @@
           }
         </div>
 
-        <div class="sm:col-span-2">
-          <label
-            for="new-password"
-            class="mb-2 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
-            >Contraseña inicial</label
-          >
-          <input
-            id="new-password"
-            type="password"
-            formControlName="password"
-            autocomplete="new-password"
-            class="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm text-bone outline-none transition focus:border-blood sm:max-w-sm"
-          />
-          <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-            Mínimo 12 caracteres.
-          </p>
-          @if (createForm.controls.password.touched && createForm.controls.password.invalid) {
-            <p class="mt-2 text-xs text-blood-soft">
-              La contraseña debe tener entre 12 y 200 caracteres.
-            </p>
-          }
-        </div>
       </div>
 
       <div class="flex flex-wrap gap-2">
@@ -101,7 +85,7 @@
           class="btn-primary min-h-10 !px-4 !py-2.5 !text-xs disabled:opacity-40"
           [disabled]="creating()"
         >
-          {{ creating() ? 'Creando…' : 'Crear redactor' }}
+          {{ creating() ? 'Creando…' : 'Crear invitación' }}
         </button>
         <button
           type="button"
@@ -176,6 +160,40 @@
     </p>
   }
 
+  @if (createdInvitation(); as created) {
+    @if (created.invitationUrl; as invitationUrl) {
+      <div class="card mt-5 space-y-3 border-amber-500/40">
+        <div>
+          <p class="font-display text-sm uppercase tracking-wider">
+            Enlace de invitación para {{ created.invitation.displayName }}
+          </p>
+          <p class="mt-1 text-xs leading-relaxed text-muted">
+            No se pudo enviar el correo o el envío no está configurado. Copia este enlace y
+            compártelo por un canal seguro: caduca el
+            {{ dateTime(created.invitation.expiresAt) }} y solo puede usarse una vez.
+          </p>
+        </div>
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <label class="sr-only" for="invitation-url">Enlace de invitación</label>
+          <input
+            id="invitation-url"
+            type="text"
+            readonly
+            [value]="invitationUrl"
+            class="w-full min-w-0 flex-1 rounded-md border border-line bg-ink px-3 py-2 font-mono text-xs text-bone outline-none focus:border-blood"
+          />
+          <button
+            type="button"
+            class="btn-primary min-h-10 shrink-0 !px-4 !py-2.5 !text-xs"
+            (click)="copyInvitationUrl()"
+          >
+            {{ inviteCopied() ? 'Enlace copiado' : 'Copiar enlace' }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+
   @if (loading()) {
     <p class="mt-10 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
       Cargando perfiles…
@@ -187,7 +205,7 @@
         @if (hasFilters()) {
           Cambia los filtros o limpia la búsqueda para ver otros perfiles.
         } @else {
-          Todavía no hay redactores. Crea el primero desde «Nuevo redactor».
+          Todavía no hay redactores. Invita al primero desde «Invitar redactor».
         }
       </p>
     </div>
@@ -416,4 +434,70 @@
       </nav>
     }
   }
+
+  <section class="mt-12" aria-labelledby="pending-invitations-title">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
+      <div>
+        <h2
+          id="pending-invitations-title"
+          class="font-display text-xl uppercase leading-none sm:text-2xl"
+        >
+          Invitaciones pendientes
+        </h2>
+        <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          Enlaces todavía sin aceptar y dentro del plazo de caducidad.
+        </p>
+      </div>
+      <span
+        class="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-muted"
+      >
+        {{ invitations().length }}
+      </span>
+    </div>
+
+    @if (invitationsError()) {
+      <p
+        class="mt-5 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft"
+        role="alert"
+      >
+        {{ invitationsError() }}
+      </p>
+    }
+
+    @if (invitationsLoading()) {
+      <p class="mt-6 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+        Cargando invitaciones…
+      </p>
+    } @else if (invitations().length === 0) {
+      <p class="mt-5 text-sm text-muted">No hay invitaciones pendientes.</p>
+    } @else {
+      <ul class="mt-4 divide-y divide-line border-y border-line">
+        @for (invitation of invitations(); track invitation.id) {
+          <li class="py-4">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div class="min-w-0">
+                <p class="font-display text-lg uppercase leading-tight">
+                  {{ invitation.displayName }}
+                </p>
+                <p class="mt-1 break-all text-sm text-muted">{{ invitation.email }}</p>
+                <p class="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
+                  Caduca el {{ dateTime(invitation.expiresAt) }} · Invitada por
+                  {{ invitation.createdByName }}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                class="inline-flex min-h-10 items-center justify-center rounded-md border border-blood/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-blood-soft transition hover:bg-blood/10 disabled:opacity-40"
+                [disabled]="inviteBusyId() !== null"
+                (click)="revokeInvitation(invitation)"
+              >
+                {{ inviteBusyId() === invitation.id ? 'Revocando…' : 'Revocar' }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
 </section>

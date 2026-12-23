@@ -1,0 +1,113 @@
+<section>
+  <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+    <div>
+      <p class="eyebrow">Redacción</p>
+      <h1 class="mt-2 font-display text-3xl uppercase leading-none sm:text-4xl">
+        Auditoría
+      </h1>
+      <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+        {{ totalElements() }} registros · los más recientes primero
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs disabled:opacity-40"
+      [disabled]="loading()"
+      (click)="load()"
+    >
+      Actualizar
+    </button>
+  </div>
+
+  <p class="mt-5 rounded-md border border-line bg-surface px-4 py-3 text-xs text-muted">
+    Queda constancia de quién crea, edita, programa, publica o elimina contenido
+    y perfiles, así como de las invitaciones enviadas y aceptadas.
+  </p>
+
+  @if (error()) {
+    <p
+      class="mt-5 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft"
+      role="alert"
+    >
+      {{ error() }}
+    </p>
+  }
+
+  @if (loading()) {
+    <p class="mt-10 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+      Cargando auditoría…
+    </p>
+  } @else if (entries().length === 0) {
+    <div class="mt-8 rounded-xl border border-line bg-surface p-8">
+      <p class="font-display text-lg uppercase tracking-wide">
+        Sin actividad registrada
+      </p>
+      <p class="mt-2 text-sm text-muted">
+        Todavía no hay acciones editoriales en el registro.
+      </p>
+    </div>
+  } @else {
+    <ol class="mt-6 divide-y divide-line border-y border-line">
+      @for (entry of entries(); track entry.id) {
+        <li class="py-4">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-bone"
+                >
+                  {{ actionLabel(entry.action) }}
+                </span>
+                <code class="break-all font-mono text-[10px] text-muted">{{
+                  entry.action
+                }}</code>
+              </div>
+              <p class="mt-2 break-words text-sm text-bone">{{ entry.summary }}</p>
+              <p
+                class="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+              >
+                {{ entry.actorName }} · {{ entity(entry) }}
+              </p>
+            </div>
+            <time
+              class="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+              [attr.datetime]="entry.createdAt"
+            >
+              {{ date(entry.createdAt) }}
+            </time>
+          </div>
+        </li>
+      }
+    </ol>
+
+    @if (totalPages() > 1) {
+      <nav
+        aria-label="Paginación de auditoría"
+        class="mt-8 flex items-center justify-between"
+      >
+        <button
+          type="button"
+          class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="!hasPrev()"
+          (click)="go(page() - 1)"
+        >
+          ← Anterior
+        </button>
+
+        <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          {{ page() + 1 }} / {{ totalPages() }}
+        </span>
+
+        <button
+          type="button"
+          class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="!hasNext()"
+          (click)="go(page() + 1)"
+        >
+          Siguiente →
+        </button>
+      </nav>
+    }
+  }
+</section>

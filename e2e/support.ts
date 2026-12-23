@@ -9,15 +9,15 @@ export const ADMIN_EMAIL =
 export const ADMIN_PASSWORD =
   process.env['E2E_ADMIN_PASSWORD'] ?? 'Redaccion2026!';
 
-/** Inicia sesión en el panel con el usuario del seed. */
+/** Inicia sesión en el panel con el usuario del seed y espera al dashboard. */
 export async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto('/admin/login');
   await page.getByLabel('Correo').fill(ADMIN_EMAIL);
   await page.getByLabel('Contraseña').fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL(/\/admin\/articulos$/);
+  await expect(page).toHaveURL(/\/admin$/);
   await expect(
-    page.getByRole('heading', { name: 'Panel editorial' }),
+    page.getByRole('heading', { name: 'Resumen editorial' }),
   ).toBeVisible();
 }
 
@@ -114,6 +114,37 @@ export async function deleteTestRelease(
       await deleteAdminResource(
         request,
         `/api/v1/admin/releases/${release.id}`,
+        headers,
+      );
+    }
+  }
+}
+
+/**
+ * Revoca las invitaciones pendientes de un correo creadas por un e2e. Evita
+ * dejar enlaces activos si el test falla antes de revocarlos o aceptarlos.
+ */
+export async function revokeTestInvitations(
+  request: APIRequestContext,
+  email: string,
+): Promise<void> {
+  const headers = await adminAuthHeaders(request);
+  const response = await request.get('/api/v1/admin/users/invitations', {
+    headers,
+  });
+  expect(
+    response.status(),
+    'listado de invitaciones para la limpieza del e2e',
+  ).toBe(200);
+  const invitations = (await response.json()) as {
+    id: number;
+    email: string;
+  }[];
+  for (const invitation of invitations) {
+    if (invitation.email.toLowerCase() === email.toLowerCase()) {
+      await deleteAdminResource(
+        request,
+        `/api/v1/admin/users/invitations/${invitation.id}`,
         headers,
       );
     }

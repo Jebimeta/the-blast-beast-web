@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AdminApiService } from '../../../core/api/admin-api.service';
 import type {
@@ -18,19 +18,28 @@ import type {
 } from '../../../core/api/admin.models';
 import { AuthService } from '../../../core/api/auth.service';
 import { problemMessage } from '../../../core/api/problem';
-import { formatShortDate } from '../../../core/format';
+import { formatDateTime, formatShortDate } from '../../../core/format';
 
 const STATUS_LABELS: Record<AdminArticleStatus, string> = {
   draft: 'Borrador',
+  in_review: 'En revisión',
   published: 'Publicado',
   archived: 'Archivado',
 };
 
 const STATUS_CLASSES: Record<AdminArticleStatus, string> = {
   draft: 'border-line bg-surface-2 text-muted',
+  in_review: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
   published: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
   archived: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
 };
+
+const STATUS_VALUES: readonly AdminArticleStatus[] = [
+  'draft',
+  'in_review',
+  'published',
+  'archived',
+];
 
 @Component({
   selector: 'app-admin-articles-page',
@@ -41,6 +50,7 @@ const STATUS_CLASSES: Record<AdminArticleStatus, string> = {
 export class AdminArticlesPage implements OnInit {
   private readonly api = inject(AdminApiService);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isAdmin = this.auth.isAdmin;
@@ -68,6 +78,13 @@ export class AdminArticlesPage implements OnInit {
   }
 
   ngOnInit(): void {
+    const initialStatus = this.route.snapshot.queryParamMap.get('status');
+    if (
+      initialStatus &&
+      (STATUS_VALUES as readonly string[]).includes(initialStatus)
+    ) {
+      this.status.set(initialStatus as AdminArticleStatus);
+    }
     this.load();
   }
 
@@ -111,6 +128,22 @@ export class AdminArticlesPage implements OnInit {
       });
   }
 
+  protected returnToDraft(article: AdminArticleSummary): void {
+    this.runAction(
+      article,
+      this.api.returnToDraft(article.id),
+      'Artículo devuelto a borrador',
+    );
+  }
+
+  protected cancelSchedule(article: AdminArticleSummary): void {
+    this.runAction(
+      article,
+      this.api.cancelSchedule(article.id),
+      'Programación cancelada',
+    );
+  }
+
   protected publish(article: AdminArticleSummary): void {
     this.runAction(
       article,
@@ -148,6 +181,10 @@ export class AdminArticlesPage implements OnInit {
 
   protected date(value: string | null | undefined): string {
     return formatShortDate(value);
+  }
+
+  protected dateTime(value: string | null | undefined): string {
+    return formatDateTime(value);
   }
 
   /** Miniatura para el listado: usa la variante `thumb` si existe. */

@@ -6,6 +6,8 @@ import type {
   AuthResponse,
   AuthUser,
   ChangePasswordRequest,
+  InvitationAcceptRequest,
+  InvitationInfo,
   LoginRequest,
 } from './admin.models';
 
@@ -30,6 +32,28 @@ export class AuthService {
     const body: LoginRequest = { email, password };
     return this.http
       .post<AuthResponse>(`${this.baseUrl}/api/v1/auth/login`, body, {
+        withCredentials: true,
+      })
+      .pipe(
+        tap((response) => this.setSession(response)),
+        map((response) => response.user),
+      );
+  }
+
+  getInvitation(token: string): Observable<InvitationInfo> {
+    return this.http.get<InvitationInfo>(
+      `${this.baseUrl}/api/v1/auth/invitations/${encodeURIComponent(token)}`,
+    );
+  }
+
+  /**
+   * Acepta una invitación: la API crea el perfil, inicia sesión y escribe la
+   * cookie de refresco, así que aquí se guarda también el access token.
+   */
+  acceptInvitation(token: string, password: string): Observable<AuthUser> {
+    const body: InvitationAcceptRequest = { token, password };
+    return this.http
+      .post<AuthResponse>(`${this.baseUrl}/api/v1/auth/invitations/accept`, body, {
         withCredentials: true,
       })
       .pipe(

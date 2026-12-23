@@ -31,6 +31,16 @@
       <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-col">
         <li>
           <a
+            routerLink="/admin"
+            routerLinkActive="border-blood bg-surface-2 text-bone"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
+          >
+            Inicio
+          </a>
+        </li>
+        <li>
+          <a
             routerLink="/admin/articulos"
             routerLinkActive="border-blood bg-surface-2 text-bone"
             class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
@@ -73,6 +83,15 @@
               class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
             >
               Redactores
+            </a>
+          </li>
+          <li>
+            <a
+              routerLink="/admin/auditoria"
+              routerLinkActive="border-blood bg-surface-2 text-bone"
+              class="flex min-h-11 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-2.5 text-center font-display text-sm uppercase tracking-wider text-muted transition hover:border-line hover:text-bone lg:justify-start lg:px-4 lg:py-3 lg:text-left"
+            >
+              Auditoría
             </a>
           </li>
         }

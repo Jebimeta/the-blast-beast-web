@@ -1,4 +1,8 @@
-import { formatReadingTime, formatSlugLabel } from './format';
+import {
+  formatDateTime,
+  formatReadingTime,
+  formatSlugLabel,
+} from './format';
 
 describe('formatReadingTime', () => {
   it('muestra los minutos de lectura en singular y plural', () => {
@@ -28,5 +32,19 @@ describe('formatSlugLabel', () => {
     expect(formatSlugLabel('')).toBe('');
     expect(formatSlugLabel(null)).toBe('');
     expect(formatSlugLabel(undefined)).toBe('');
+  });
+});
+
+describe('formatDateTime', () => {
+  it('formatea fecha y hora en hora peninsular', () => {
+    expect(formatDateTime('2026-03-01T09:00:00Z')).toBe('01 mar 2026, 10:00');
+    expect(formatDateTime('2026-07-01T09:00:00Z')).toBe('01 jul 2026, 11:00');
+  });
+
+  it('devuelve una cadena vacía si no hay fecha válida', () => {
+    expect(formatDateTime('')).toBe('');
+    expect(formatDateTime(null)).toBe('');
+    expect(formatDateTime(undefined)).toBe('');
+    expect(formatDateTime('no-es-una-fecha')).toBe('');
   });
 });

@@ -4,6 +4,7 @@ import type {
   MediaSummary,
   TagSummary,
 } from './article.models';
+import type { ReleaseSummary } from './release.models';
 
 export type AdminRole = 'ADMIN' | 'EDITOR';
 
@@ -29,12 +30,6 @@ export interface AdminUserPage {
   last: boolean;
 }
 
-export interface AdminUserCreateRequest {
-  displayName: string;
-  email: string;
-  password: string;
-}
-
 export interface AdminUserUpdateRequest {
   displayName: string;
   email: string;
@@ -42,6 +37,39 @@ export interface AdminUserUpdateRequest {
 }
 
 export interface AdminUserPasswordRequest {
+  password: string;
+}
+
+export type InvitationDelivery = 'manual' | 'email';
+
+export interface AdminInvitation {
+  id: number;
+  email: string;
+  displayName: string;
+  expiresAt: string;
+  createdAt: string;
+  createdByName: string;
+}
+
+export interface InvitationCreateRequest {
+  displayName: string;
+  email: string;
+}
+
+export interface InvitationCreatedResponse {
+  invitation: AdminInvitation;
+  delivery: InvitationDelivery;
+  invitationUrl?: string | null;
+}
+
+export interface InvitationInfo {
+  email: string;
+  displayName: string;
+  expiresAt: string;
+}
+
+export interface InvitationAcceptRequest {
+  token: string;
   password: string;
 }
 
@@ -69,7 +97,7 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
-export type AdminArticleStatus = 'draft' | 'published' | 'archived';
+export type AdminArticleStatus = 'draft' | 'in_review' | 'published' | 'archived';
 
 export type SocialSummarySource = 'ai' | 'template';
 
@@ -96,6 +124,8 @@ export interface AdminArticleSummary {
   category: CategorySummary;
   authorName: string;
   publishedAt?: string | null;
+  submittedAt?: string | null;
+  scheduledAt?: string | null;
   updatedAt: string;
   readingMinutes: number;
   cover?: MediaSummary | null;
@@ -107,6 +137,7 @@ export interface AdminArticleDetail extends AdminArticleSummary {
   bodyMd: string;
   bodyHtml: string;
   createdAt: string;
+  previewActive: boolean;
   seoTitle?: string | null;
   seoDescription?: string | null;
   canonicalUrl?: string | null;
@@ -164,6 +195,50 @@ export interface BandResponse extends BandSummary {
 export interface ArticleCoverUpdateRequest {
   altText?: string | null;
   credit?: string | null;
+}
+
+export interface ScheduleArticleRequest {
+  scheduledAt: string;
+}
+
+export interface PreviewLinkResponse {
+  url: string;
+  createdAt: string;
+}
+
+export interface AuditEntry {
+  id: number;
+  actorId?: number | null;
+  actorName: string;
+  action: string;
+  entityType: string;
+  entityId?: number | null;
+  summary: string;
+  createdAt: string;
+}
+
+export interface AuditPage {
+  content: AuditEntry[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
+export interface AdminDashboard {
+  draftsCount: number;
+  inReviewCount: number;
+  scheduledCount: number;
+  missingCoverCount: number;
+  missingAltCount: number;
+  drafts: AdminArticleSummary[];
+  inReview: AdminArticleSummary[];
+  scheduled: AdminArticleSummary[];
+  missingCover: AdminArticleSummary[];
+  missingAlt: AdminArticleSummary[];
+  upcomingReleases: ReleaseSummary[];
 }
 
 export interface PressContact {

@@ -47,21 +47,33 @@
         role="note"
       >
         @if (isReadOnly()) {
-          Este artículo ya no es un borrador y se muestra en solo lectura. Un
-          administrador debe reabrirlo para que puedas editarlo.
+          @if (status() === 'in_review') {
+            Este artículo está en revisión y se muestra en solo lectura. Un
+            administrador debe devolverlo a borrador para que puedas editarlo.
+          } @else {
+            Este artículo ya no es un borrador y se muestra en solo lectura. Un
+            administrador debe reabrirlo para que puedas editarlo.
+          }
         } @else {
-          Como redactor, los cambios se guardan como borrador. Un administrador
-          lo revisará y decidirá cuándo publicarlo.
+          Como redactor, los cambios se guardan como borrador. Cuando esté listo
+          y tenga portada, envíalo a revisión para que administración lo
+          publique.
         }
       </p>
     }
     @if (error()) {
-      <p class="mt-5 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft">
+      <p
+        class="mt-5 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft"
+        role="alert"
+      >
         {{ error() }}
       </p>
     }
     @if (notice()) {
-      <p class="mt-5 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+      <p
+        class="mt-5 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
+        role="status"
+      >
         {{ notice() }}
       </p>
     }
@@ -194,6 +206,8 @@
           <p class="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
             @if (saving()) {
               Guardando…
+            } @else if (actionBusy()) {
+              Procesando…
             } @else if (dirty()) {
               Cambios sin guardar
             } @else if (lastSavedLabel()) {
@@ -203,29 +217,54 @@
             }
           </p>
 
+          @if (scheduledAt()) {
+            <p
+              class="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-amber-200"
+            >
+              Programado para {{ dateTime(scheduledAt()) }}
+            </p>
+          }
+          @if (submittedAt()) {
+            <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+              Enviado a revisión: {{ dateTime(submittedAt()) }}
+            </p>
+          }
+
           <div class="mt-4 space-y-2">
             @if (isAdmin()) {
               <button
                 type="submit"
-                class="btn-primary min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm"
-                [disabled]="saving()"
+                class="btn-primary min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm disabled:opacity-40"
+                [disabled]="busy()"
               >
                 {{ saving() ? 'Guardando…' : 'Guardar borrador' }}
               </button>
 
-              @if (status() !== 'published') {
+              @if (status() === 'in_review') {
+                <button
+                  type="button"
+                  class="btn-ghost min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm disabled:opacity-40"
+                  [disabled]="busy()"
+                  (click)="returnToDraft()"
+                >
+                  Devolver a borrador
+                </button>
+              }
+
+              @if (status() === 'draft' || status() === 'in_review') {
                 <button
                   type="button"
                   class="min-h-10 w-full rounded-md border border-emerald-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/10 disabled:opacity-40"
-                  [disabled]="publishing()"
+                  [disabled]="busy()"
                   (click)="publish()"
                 >
                   {{ publishing() ? 'Publicando…' : 'Publicar' }}
                 </button>
-              } @else {
+              } @else if (status() === 'published') {
                 <button
                   type="button"
-                  class="btn-ghost min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm"
+                  class="btn-ghost min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm disabled:opacity-40"
+                  [disabled]="busy()"
                   (click)="unpublish()"
                 >
                   Despublicar
@@ -235,7 +274,8 @@
               @if (status() !== 'archived') {
                 <button
                   type="button"
-                  class="min-h-10 w-full rounded-md border border-amber-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-amber-300 transition hover:bg-amber-500/10"
+                  class="min-h-10 w-full rounded-md border border-amber-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-amber-300 transition hover:bg-amber-500/10 disabled:opacity-40"
+                  [disabled]="busy()"
                   (click)="archive()"
                 >
                   Archivar
@@ -248,14 +288,194 @@
             } @else {
               <button
                 type="submit"
-                class="btn-primary min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm"
-                [disabled]="saving()"
+                class="btn-primary min-h-10 w-full justify-center !px-4 !py-2.5 !text-sm disabled:opacity-40"
+                [disabled]="busy()"
               >
                 {{ saving() ? 'Guardando…' : 'Guardar borrador' }}
               </button>
+              <button
+                type="button"
+                class="min-h-10 w-full rounded-md border border-sky-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-sky-300 transition hover:bg-sky-500/10 disabled:opacity-40"
+                [disabled]="busy()"
+                (click)="submitReview()"
+              >
+                {{ actionBusy() ? 'Enviando…' : 'Enviar a revisión' }}
+              </button>
+              <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                Se guardan los cambios y se avisa a administración. Necesita
+                portada.
+              </p>
             }
           </div>
         </div>
+
+        @if (isAdmin() && !isNew()) {
+          <div id="schedule-panel" class="card scroll-mt-4 !p-6">
+            <p class="font-display text-sm uppercase tracking-wider">
+              Programación
+            </p>
+
+            @if (scheduledAt()) {
+              <p
+                class="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
+              >
+                Programado para
+                <span class="font-mono text-xs">{{
+                  dateTime(scheduledAt())
+                }}</span>
+              </p>
+              <button
+                type="button"
+                class="mt-3 min-h-10 w-full rounded-md border border-amber-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-amber-300 transition hover:bg-amber-500/10 disabled:opacity-40"
+                [disabled]="busy()"
+                (click)="cancelSchedule()"
+              >
+                Cancelar programación
+              </button>
+            }
+
+            @if (status() === 'draft' || status() === 'in_review') {
+              <label
+                for="scheduledAt"
+                class="mt-4 block font-mono text-[11px] uppercase tracking-[0.18em] text-muted"
+                >Fecha y hora de publicación</label
+              >
+              <input
+                id="scheduledAt"
+                type="datetime-local"
+                [value]="scheduleInput()"
+                [disabled]="busy()"
+                (input)="updateScheduleInput($event)"
+                class="mt-2 w-full rounded-md border border-line bg-ink px-3 py-2 font-mono text-sm text-bone outline-none transition focus:border-blood disabled:opacity-40"
+              />
+              <p
+                class="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+              >
+                Se publicará automáticamente en esa fecha (tu hora local).
+                Requiere portada y campos completos.
+              </p>
+              <button
+                type="button"
+                class="mt-3 min-h-10 w-full rounded-md border border-line px-4 py-2.5 font-display text-sm uppercase tracking-wider text-bone transition hover:border-blood hover:bg-blood/10 disabled:opacity-40"
+                [disabled]="busy()"
+                (click)="schedule()"
+              >
+                Programar
+              </button>
+            } @else {
+              <p class="mt-3 text-sm text-muted">
+                Solo se pueden programar borradores o artículos en revisión.
+              </p>
+            }
+          </div>
+        }
+
+        @if (!isNew()) {
+          <div id="preview-link-panel" class="card scroll-mt-4 !p-6">
+            <p class="font-display text-sm uppercase tracking-wider">
+              Enlace de previsualización
+            </p>
+            <p class="mt-2 text-sm leading-relaxed text-muted">
+              Enlace privado para enseñar el artículo antes de publicarlo,
+              aunque siga en borrador o en revisión. No se indexa en buscadores
+              y deja de funcionar si lo revocas o lo regeneras.
+            </p>
+
+            @if (previewActive()) {
+              <p
+                class="mt-3 inline-flex rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300"
+              >
+                Enlace activo
+              </p>
+            } @else {
+              <p
+                class="mt-3 inline-flex rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+              >
+                Sin enlace
+              </p>
+            }
+
+            @if (previewLinkUrl(); as url) {
+              <div class="mt-4 space-y-2">
+                <label
+                  for="preview-link-url"
+                  class="block font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
+                  >URL de previsualización</label
+                >
+                <input
+                  id="preview-link-url"
+                  type="text"
+                  readonly
+                  [value]="url"
+                  class="w-full rounded-md border border-line bg-ink px-3 py-2 font-mono text-xs text-bone outline-none focus:border-blood"
+                />
+                @if (previewCreatedAt()) {
+                  <p
+                    class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+                  >
+                    Creado el {{ dateTime(previewCreatedAt()) }}
+                  </p>
+                }
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn-primary min-h-10 !px-3 !py-2 !text-xs disabled:opacity-40"
+                    [disabled]="previewBusy()"
+                    (click)="copyPreviewLink()"
+                  >
+                    {{ previewCopied() ? 'Enlace copiado' : 'Copiar enlace' }}
+                  </button>
+                  <a
+                    [href]="url"
+                    target="_blank"
+                    rel="noopener"
+                    class="btn-ghost min-h-10 !px-3 !py-2 !text-xs"
+                    >Abrir ↗</a
+                  >
+                </div>
+              </div>
+            } @else if (previewActive()) {
+              <p class="mt-3 text-xs leading-relaxed text-muted">
+                Hay un enlace activo, pero por seguridad no se vuelve a mostrar.
+                Regenéralo si necesitas copiarlo: el anterior dejará de
+                funcionar.
+              </p>
+            }
+
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="min-h-10 flex-1 rounded-md border border-line px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-bone transition hover:border-blood hover:bg-blood/10 disabled:opacity-40"
+                [disabled]="busy()"
+                (click)="createPreviewLink()"
+              >
+                {{
+                  previewBusy()
+                    ? 'Generando…'
+                    : previewActive()
+                      ? 'Regenerar enlace'
+                      : 'Crear enlace'
+                }}
+              </button>
+              @if (previewActive()) {
+                <button
+                  type="button"
+                  class="min-h-10 rounded-md border border-blood/40 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-blood-soft transition hover:bg-blood/10 disabled:opacity-40"
+                  [disabled]="busy()"
+                  (click)="revokePreviewLink()"
+                >
+                  Revocar enlace
+                </button>
+              }
+            </div>
+
+            @if (previewError()) {
+              <p class="mt-3 text-sm text-blood-soft" role="alert">
+                {{ previewError() }}
+              </p>
+            }
+          </div>
+        }
 
         @if (isAdmin()) {
         <div id="social-panel" class="card scroll-mt-4 !p-6">
@@ -678,27 +898,28 @@
           @if (!isReadOnly()) {
             <button
               type="submit"
-              class="btn-primary min-h-11 flex-1 justify-center !px-4 !py-2.5 !text-sm"
-              [disabled]="saving()"
+              class="btn-primary min-h-11 flex-1 justify-center !px-4 !py-2.5 !text-sm disabled:opacity-40"
+              [disabled]="busy()"
             >
               {{ saving() ? 'Guardando…' : 'Guardar' }}
             </button>
           }
 
           @if (isAdmin()) {
-            @if (status() !== 'published') {
+            @if (status() === 'draft' || status() === 'in_review') {
               <button
                 type="button"
                 class="inline-flex min-h-11 items-center justify-center rounded-md border border-emerald-500/40 px-4 py-2.5 font-display text-sm uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/10 disabled:opacity-40"
-                [disabled]="publishing()"
+                [disabled]="busy()"
                 (click)="publish()"
               >
                 {{ publishing() ? 'Publicando…' : 'Publicar' }}
               </button>
-            } @else {
+            } @else if (status() === 'published') {
               <button
                 type="button"
-                class="btn-ghost min-h-11 !px-3 !py-2.5 !text-sm"
+                class="btn-ghost min-h-11 !px-3 !py-2.5 !text-sm disabled:opacity-40"
+                [disabled]="busy()"
                 (click)="unpublish()"
               >
                 Despublicar
@@ -722,6 +943,15 @@
             >
               Volver a mis artículos
             </a>
+          } @else {
+            <button
+              type="button"
+              class="inline-flex min-h-11 items-center justify-center rounded-md border border-sky-500/40 px-3 py-2.5 font-display text-sm uppercase tracking-wider text-sky-300 transition hover:bg-sky-500/10 disabled:opacity-40"
+              [disabled]="busy()"
+              (click)="submitReview()"
+            >
+              {{ actionBusy() ? 'Enviando…' : 'Enviar a revisión' }}
+            </button>
           }
         </div>
       </div>

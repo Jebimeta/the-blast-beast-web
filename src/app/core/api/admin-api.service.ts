@@ -6,9 +6,10 @@ import type {
   AdminArticleDetail,
   AdminArticlePage,
   AdminArticleStatus,
+  AdminDashboard,
+  AdminInvitation,
   AdminRole,
   AdminUser,
-  AdminUserCreateRequest,
   AdminUserPage,
   AdminUserPasswordRequest,
   AdminUserStatus,
@@ -16,12 +17,17 @@ import type {
   ArticleCoverUpdateRequest,
   ArticleRevision,
   ArticleWriteRequest,
+  AuditPage,
   BandResponse,
   CategoryAdmin,
+  InvitationCreateRequest,
+  InvitationCreatedResponse,
   MarkdownPreviewResponse,
+  PreviewLinkResponse,
   PressContactList,
   ReleaseAdmin,
   ReleaseWriteRequest,
+  ScheduleArticleRequest,
   SocialSummaryResponse,
 } from './admin.models';
 
@@ -125,6 +131,49 @@ export class AdminApiService {
   deleteArticleCover(id: number): Observable<AdminArticleDetail> {
     return this.http.delete<AdminArticleDetail>(
       `${this.baseUrl}/api/v1/admin/articles/${id}/cover`,
+    );
+  }
+
+  submitReview(id: number): Observable<AdminArticleDetail> {
+    return this.http.post<AdminArticleDetail>(
+      `${this.baseUrl}/api/v1/admin/articles/${id}/submit-review`,
+      {},
+    );
+  }
+
+  returnToDraft(id: number): Observable<AdminArticleDetail> {
+    return this.http.post<AdminArticleDetail>(
+      `${this.baseUrl}/api/v1/admin/articles/${id}/return-to-draft`,
+      {},
+    );
+  }
+
+  scheduleArticle(
+    id: number,
+    request: ScheduleArticleRequest,
+  ): Observable<AdminArticleDetail> {
+    return this.http.post<AdminArticleDetail>(
+      `${this.baseUrl}/api/v1/admin/articles/${id}/schedule`,
+      request,
+    );
+  }
+
+  cancelSchedule(id: number): Observable<AdminArticleDetail> {
+    return this.http.delete<AdminArticleDetail>(
+      `${this.baseUrl}/api/v1/admin/articles/${id}/schedule`,
+    );
+  }
+
+  createPreviewLink(id: number): Observable<PreviewLinkResponse> {
+    return this.http.post<PreviewLinkResponse>(
+      `${this.baseUrl}/api/v1/admin/articles/${id}/preview-link`,
+      {},
+    );
+  }
+
+  revokePreviewLink(id: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/api/v1/admin/articles/${id}/preview-link`,
     );
   }
 
@@ -261,8 +310,25 @@ export class AdminApiService {
     });
   }
 
-  createUser(request: AdminUserCreateRequest): Observable<AdminUser> {
-    return this.http.post<AdminUser>(`${this.baseUrl}/api/v1/admin/users`, request);
+  listInvitations(): Observable<AdminInvitation[]> {
+    return this.http.get<AdminInvitation[]>(
+      `${this.baseUrl}/api/v1/admin/users/invitations`,
+    );
+  }
+
+  createInvitation(
+    request: InvitationCreateRequest,
+  ): Observable<InvitationCreatedResponse> {
+    return this.http.post<InvitationCreatedResponse>(
+      `${this.baseUrl}/api/v1/admin/users/invitations`,
+      request,
+    );
+  }
+
+  revokeInvitation(id: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/api/v1/admin/users/invitations/${id}`,
+    );
   }
 
   updateUser(id: number, request: AdminUserUpdateRequest): Observable<AdminUser> {
@@ -281,5 +347,19 @@ export class AdminApiService {
 
   deleteUser(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/api/v1/admin/users/${id}`);
+  }
+
+  // Panel de resumen y auditoría --------------------------------------
+  getDashboard(): Observable<AdminDashboard> {
+    return this.http.get<AdminDashboard>(
+      `${this.baseUrl}/api/v1/admin/dashboard`,
+    );
+  }
+
+  listAudit(page = 0, size = 20): Observable<AuditPage> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<AuditPage>(`${this.baseUrl}/api/v1/admin/audit`, {
+      params,
+    });
   }
 }

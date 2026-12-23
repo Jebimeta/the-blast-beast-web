@@ -16,10 +16,16 @@ import {
 } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { AdminApiService } from '../../../core/api/admin-api.service';
-import type { AdminRole, AdminUser, AdminUserStatus } from '../../../core/api/admin.models';
+import type {
+  AdminInvitation,
+  AdminRole,
+  AdminUser,
+  AdminUserStatus,
+  InvitationCreatedResponse,
+} from '../../../core/api/admin.models';
 import { AuthService } from '../../../core/api/auth.service';
 import { problemMessage } from '../../../core/api/problem';
-import { formatShortDate } from '../../../core/format';
+import { formatDateTime, formatShortDate } from '../../../core/format';
 
 const ROLE_LABELS: Record<AdminRole, string> = {
   ADMIN: 'Administrador',
@@ -67,11 +73,16 @@ export class AdminUsersPage implements OnInit {
   protected readonly creating = signal(false);
   protected readonly editingId = signal<number | null>(null);
   protected readonly resetId = signal<number | null>(null);
+  protected readonly invitations = signal<AdminInvitation[]>([]);
+  protected readonly invitationsLoading = signal(true);
+  protected readonly invitationsError = signal<string | null>(null);
+  protected readonly inviteBusyId = signal<number | null>(null);
+  protected readonly createdInvitation = signal<InvitationCreatedResponse | null>(null);
+  protected readonly inviteCopied = signal(false);
 
   protected readonly createForm = this.formBuilder.group({
     displayName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(200)]],
   });
 
   protected readonly editForm = this.formBuilder.group({
@@ -101,6 +112,7 @@ export class AdminUsersPage implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.loadInvitations();
   }
 
   protected changeRole(event: Event): void {
@@ -164,6 +176,8 @@ export class AdminUsersPage implements OnInit {
     this.createForm.markAsUntouched();
     this.editingId.set(null);
     this.resetId.set(null);
+    this.createdInvitation.set(null);
+    this.inviteCopied.set(false);
     this.error.set(null);
     this.notice.set(null);
   }
@@ -187,32 +201,102 @@ export class AdminUsersPage implements OnInit {
     this.creating.set(true);
     this.error.set(null);
     this.notice.set(null);
+    this.createdInvitation.set(null);
+    this.inviteCopied.set(false);
     this.api
-      .createUser({
+      .createInvitation({
         displayName: value.displayName.trim(),
         email: value.email.trim().toLowerCase(),
-        password: value.password,
       })
       .subscribe({
-        next: (user) => {
+        next: (result) => {
           this.creating.set(false);
           this.showCreate.set(false);
           this.createForm.reset();
           this.createForm.markAsUntouched();
-          this.notice.set(`Redactor creado: ${user.displayName}`);
-          // Vuelve a la primera página de redactores para que se vea el alta.
-          this.search.setValue('', { emitEvent: false });
-          this.searchTerm.set('');
-          this.role.set('EDITOR');
-          this.status.set('');
-          this.page.set(0);
-          this.load();
+          this.createdInvitation.set(result);
+          this.notice.set(
+            result.delivery === 'email'
+              ? `Invitación enviada por correo a ${result.invitation.email}`
+              : `Invitación creada para ${result.invitation.displayName}`,
+          );
+          this.loadInvitations();
         },
         error: (error: unknown) => {
           this.creating.set(false);
-          this.error.set(problemMessage(error, 'No se pudo crear el redactor'));
+          this.error.set(
+            problemMessage(error, 'No se pudo crear la invitación'),
+          );
         },
       });
+  }
+
+  protected loadInvitations(): void {
+    this.invitationsLoading.set(true);
+    this.invitationsError.set(null);
+    this.api.listInvitations().subscribe({
+      next: (invitations) => {
+        this.invitations.set(invitations);
+        this.invitationsLoading.set(false);
+      },
+      error: (error: unknown) => {
+        this.invitationsLoading.set(false);
+        this.invitationsError.set(
+          problemMessage(error, 'No se pudieron cargar las invitaciones'),
+        );
+      },
+    });
+  }
+
+  protected copyInvitationUrl(): void {
+    const url = this.createdInvitation()?.invitationUrl;
+    if (!url) {
+      return;
+    }
+    if (typeof navigator === 'undefined' || !navigator.clipboard) {
+      this.error.set('Este navegador no permite copiar al portapapeles');
+      return;
+    }
+    navigator.clipboard
+      .writeText(url)
+      .then(() => {
+        this.error.set(null);
+        this.inviteCopied.set(true);
+      })
+      .catch(() => this.error.set('No se pudo copiar el enlace de invitación'));
+  }
+
+  protected revokeInvitation(invitation: AdminInvitation): void {
+    if (this.inviteBusyId() !== null) {
+      return;
+    }
+    if (
+      !confirm(
+        `¿Revocar la invitación de ${invitation.email}? El enlace dejará de funcionar.`,
+      )
+    ) {
+      return;
+    }
+    this.inviteBusyId.set(invitation.id);
+    this.error.set(null);
+    this.notice.set(null);
+    this.api.revokeInvitation(invitation.id).subscribe({
+      next: () => {
+        this.inviteBusyId.set(null);
+        this.notice.set(`Invitación revocada: ${invitation.email}`);
+        if (this.createdInvitation()?.invitation.id === invitation.id) {
+          this.createdInvitation.set(null);
+          this.inviteCopied.set(false);
+        }
+        this.loadInvitations();
+      },
+      error: (error: unknown) => {
+        this.inviteBusyId.set(null);
+        this.error.set(
+          problemMessage(error, 'No se pudo revocar la invitación'),
+        );
+      },
+    });
   }
 
   protected startEdit(user: AdminUser): void {
@@ -394,5 +478,9 @@ export class AdminUsersPage implements OnInit {
 
   protected date(value: string | null | undefined): string {
     return formatShortDate(value);
+  }
+
+  protected dateTime(value: string | null | undefined): string {
+    return formatDateTime(value);
   }
 }

@@ -1,0 +1,126 @@
+@if (loading()) {
+  <main id="contenido" class="shell flex min-h-[60vh] items-center justify-center py-14">
+    <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+      Comprobando invitación…
+    </p>
+  </main>
+} @else if (loadError()) {
+  <main id="contenido" class="shell flex min-h-[70vh] items-center justify-center py-14">
+    <div class="w-full max-w-md">
+      <p class="eyebrow">Redacción</p>
+      <h1 class="mt-3 font-display text-4xl uppercase leading-none sm:text-5xl">
+        Invitación no válida
+      </h1>
+      <p
+        class="mt-6 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft"
+        role="alert"
+      >
+        {{ loadError() }}
+      </p>
+      <p class="mt-4 text-sm leading-relaxed text-muted">
+        Pide a administración un enlace nuevo. Los enlaces de invitación
+        caducan y solo pueden usarse una vez.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a routerLink="/admin/login" class="btn-primary">Ir al acceso</a>
+        <a routerLink="/" class="btn-ghost">Volver al portal</a>
+      </div>
+    </div>
+  </main>
+} @else if (info(); as invitation) {
+  <main id="contenido" class="shell flex min-h-[70vh] items-center justify-center py-14">
+    <div class="w-full max-w-md">
+      <p class="eyebrow">Redacción</p>
+      <h1 class="mt-3 font-display text-4xl uppercase leading-none sm:text-5xl">
+        Activa tu cuenta
+      </h1>
+      <p class="mt-4 text-sm leading-relaxed text-muted">
+        Hola, <span class="text-bone">{{ invitation.displayName }}</span
+        >. Has sido invitado a la redacción de The Blast Beast con el correo
+        <span class="break-all text-bone">{{ invitation.email }}</span
+        >. Elige tu contraseña para entrar.
+      </p>
+      <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+        El enlace caduca el {{ expiryLabel(invitation.expiresAt) }}
+      </p>
+
+      <form class="card mt-8 space-y-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div>
+          <label
+            for="invitation-password"
+            class="mb-2 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+            >Contraseña</label
+          >
+          <input
+            id="invitation-password"
+            type="password"
+            formControlName="password"
+            autocomplete="new-password"
+            class="w-full rounded-md border border-line bg-ink px-4 py-3 text-sm text-bone outline-none transition focus:border-blood"
+          />
+          <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+            Mínimo 12 caracteres.
+          </p>
+          @if (
+            form.controls.password.touched && form.controls.password.invalid
+          ) {
+            <p class="mt-2 text-xs text-blood-soft">
+              La contraseña debe tener entre 12 y 200 caracteres.
+            </p>
+          }
+        </div>
+
+        <div>
+          <label
+            for="invitation-confirm"
+            class="mb-2 block font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+            >Repetir contraseña</label
+          >
+          <input
+            id="invitation-confirm"
+            type="password"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            class="w-full rounded-md border border-line bg-ink px-4 py-3 text-sm text-bone outline-none transition focus:border-blood"
+          />
+          @if (
+            form.controls.confirmPassword.touched &&
+            form.controls.confirmPassword.invalid
+          ) {
+            <p class="mt-2 text-xs text-blood-soft">Repite la contraseña.</p>
+          } @else if (
+            form.controls.confirmPassword.touched &&
+            form.hasError('passwordsMismatch')
+          ) {
+            <p class="mt-2 text-xs text-blood-soft">
+              Las contraseñas no coinciden.
+            </p>
+          }
+        </div>
+
+        @if (submitError()) {
+          <p
+            class="rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft"
+            role="alert"
+          >
+            {{ submitError() }}
+          </p>
+        }
+
+        <button
+          type="submit"
+          class="btn-primary w-full justify-center disabled:opacity-40"
+          [disabled]="submitting()"
+        >
+          {{ submitting() ? 'Activando…' : 'Activar cuenta' }}
+        </button>
+
+        <p class="text-center font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          <a routerLink="/admin/login" class="hover:text-bone"
+            >Ya tengo cuenta</a
+          >
+        </p>
+      </form>
+    </div>
+  </main>
+}

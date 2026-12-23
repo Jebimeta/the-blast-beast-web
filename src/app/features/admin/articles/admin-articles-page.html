@@ -34,18 +34,25 @@
     >
       <option value="">Todos los estados</option>
       <option value="draft">Borradores</option>
+      <option value="in_review">En revisión</option>
       <option value="published">Publicados</option>
       <option value="archived">Archivados</option>
     </select>
   </div>
 
   @if (error()) {
-    <p class="mt-5 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft">
+    <p
+      class="mt-5 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft"
+      role="alert"
+    >
       {{ error() }}
     </p>
   }
   @if (notice()) {
-    <p class="mt-5 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+    <p
+      class="mt-5 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
+      role="status"
+    >
       {{ notice() }}
     </p>
   }
@@ -103,6 +110,14 @@
                 <span class="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
                   {{ date(article.updatedAt) }}
                 </span>
+                @if (article.scheduledAt) {
+                  <span aria-hidden="true" class="text-line">·</span>
+                  <span
+                    class="font-mono text-[9px] uppercase tracking-[0.16em] text-amber-300"
+                  >
+                    Programado {{ dateTime(article.scheduledAt) }}
+                  </span>
+                }
               </div>
 
               <a
@@ -124,7 +139,27 @@
               </a>
 
               @if (isAdmin()) {
-                @if (article.status === 'draft') {
+                @if (article.status === 'in_review') {
+                  <button
+                    type="button"
+                    class="inline-flex min-h-10 items-center justify-center rounded-md border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-bone transition hover:border-muted hover:bg-surface-2 disabled:opacity-40"
+                    [disabled]="busyId() !== null"
+                    (click)="returnToDraft(article)"
+                  >
+                    Devolver a borrador
+                  </button>
+                }
+                @if (article.scheduledAt) {
+                  <button
+                    type="button"
+                    class="inline-flex min-h-10 items-center justify-center rounded-md border border-amber-500/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-amber-300 transition hover:bg-amber-500/10 disabled:opacity-40"
+                    [disabled]="busyId() !== null"
+                    (click)="cancelSchedule(article)"
+                  >
+                    Cancelar programación
+                  </button>
+                }
+                @if (article.status === 'draft' || article.status === 'in_review') {
                   <button
                     type="button"
                     class="inline-flex min-h-10 items-center justify-center rounded-md border border-emerald-500/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-300 transition hover:bg-emerald-500/10 disabled:opacity-40"

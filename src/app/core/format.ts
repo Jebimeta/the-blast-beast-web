@@ -32,6 +32,16 @@ const eventTimeFormatter = new Intl.DateTimeFormat('es-ES', {
   timeZone: 'Europe/Madrid',
 });
 
+const dateTimeFormatter = new Intl.DateTimeFormat('es-ES', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+  timeZone: 'Europe/Madrid',
+});
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) {
     return '';
@@ -97,4 +107,16 @@ export function formatEventTime(value: string | null | undefined): string {
   }
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : eventTimeFormatter.format(date);
+}
+
+/** Fecha y hora en hora peninsular, para programaciones, auditoría e invitaciones. */
+export function formatDateTime(value: string | null | undefined): string {
+  if (!value) {
+    return '';
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return dateTimeFormatter.format(date).replace('.', '');
 }

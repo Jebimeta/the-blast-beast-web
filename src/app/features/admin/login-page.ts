@@ -66,6 +66,6 @@ export class AdminLoginPage {
   }
 
   private returnUrl(): string {
-    return this.route.snapshot.queryParamMap.get('returnUrl') ?? '/admin/articulos';
+    return this.route.snapshot.queryParamMap.get('returnUrl') ?? '/admin';
   }
 }

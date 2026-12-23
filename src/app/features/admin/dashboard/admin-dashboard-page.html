@@ -1,0 +1,177 @@
+<section>
+  <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+    <div>
+      <p class="eyebrow">Redacción</p>
+      <h1 class="mt-2 font-display text-3xl uppercase leading-none sm:text-4xl">
+        Resumen editorial
+      </h1>
+      <p class="mt-2 text-sm text-muted">
+        @if (isAdmin()) {
+          Estado global de los artículos y de los próximos lanzamientos.
+        } @else {
+          Estado de tus artículos y de los próximos lanzamientos.
+        }
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-ghost min-h-10 !px-4 !py-2.5 !text-xs disabled:opacity-40"
+      [disabled]="loading()"
+      (click)="load()"
+    >
+      Actualizar
+    </button>
+  </div>
+
+  @if (error()) {
+    <p
+      class="mt-5 rounded-md border border-blood/40 bg-blood/10 px-4 py-3 text-sm text-blood-soft"
+      role="alert"
+    >
+      {{ error() }}
+    </p>
+  }
+
+  @if (loading()) {
+    <p class="mt-10 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+      Cargando resumen…
+    </p>
+  } @else if (dashboard(); as data) {
+    <dl class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      @for (stat of stats(); track stat.key) {
+        <div class="rounded-xl border border-line bg-surface p-4">
+          <dt class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            {{ stat.label }}
+          </dt>
+          <dd class="mt-2 font-display text-3xl uppercase leading-none text-bone">
+            {{ stat.value }}
+          </dd>
+          <dd class="mt-2 text-xs leading-relaxed text-muted">{{ stat.hint }}</dd>
+        </div>
+      }
+    </dl>
+
+    <div class="mt-8 grid gap-6 lg:grid-cols-2">
+      @for (section of sections(); track section.key) {
+        <section
+          class="rounded-xl border border-line bg-surface p-5"
+          [attr.aria-labelledby]="'dashboard-' + section.key"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              [id]="'dashboard-' + section.key"
+              class="font-display text-lg uppercase leading-tight"
+            >
+              {{ section.title }}
+            </h2>
+            <span
+              class="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-muted"
+            >
+              {{ section.total }}
+            </span>
+          </div>
+
+          @if (section.total > section.items.length) {
+            <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+              Mostrando los {{ section.items.length }} más recientes
+            </p>
+          }
+
+          @if (section.items.length === 0) {
+            <p class="mt-3 text-sm text-muted">{{ section.empty }}</p>
+          } @else {
+            <ul class="mt-3 divide-y divide-line border-t border-line">
+              @for (article of section.items; track article.id) {
+                <li class="py-3">
+                  <a
+                    [routerLink]="['/admin/articulos', article.id]"
+                    class="font-display text-base uppercase leading-tight text-bone transition hover:text-blood-soft"
+                  >
+                    {{ article.title }}
+                  </a>
+                  <p
+                    class="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+                  >
+                    {{ article.category.name }} · {{ article.authorName }}
+                    @if (article.scheduledAt) {
+                      · Programado {{ scheduledLabel(article) }}
+                    } @else {
+                      · {{ updatedLabel(article) }}
+                    }
+                  </p>
+                </li>
+              }
+            </ul>
+          }
+
+          <div class="mt-3 flex flex-wrap gap-3">
+            <a
+              routerLink="/admin/articulos"
+              [queryParams]="section.status ? { status: section.status } : {}"
+              class="inline-flex min-h-10 items-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-bone"
+            >
+              Ver artículos →
+            </a>
+            @if (isAdmin() && (section.key === 'drafts' || section.key === 'in-review')) {
+              <a
+                routerLink="/admin/articulos/nuevo"
+                class="inline-flex min-h-10 items-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-bone"
+              >
+                Nuevo artículo →
+              </a>
+            }
+          </div>
+        </section>
+      }
+
+      <section
+        class="rounded-xl border border-line bg-surface p-5"
+        aria-labelledby="dashboard-releases"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="dashboard-releases"
+            class="font-display text-lg uppercase leading-tight"
+          >
+            Lanzamientos próximos
+          </h2>
+          <span
+            class="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-muted"
+          >
+            {{ data.upcomingReleases.length }}
+          </span>
+        </div>
+
+        @if (data.upcomingReleases.length === 0) {
+          <p class="mt-3 text-sm text-muted">
+            No hay lanzamientos próximos en el radar.
+          </p>
+        } @else {
+          <ul class="mt-3 divide-y divide-line border-t border-line">
+            @for (release of data.upcomingReleases; track release.id) {
+              <li class="py-3">
+                <p class="font-display text-base uppercase leading-tight text-bone">
+                  {{ release.title }}
+                </p>
+                <p class="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                  {{ release.artistName }} · {{ releaseType(release.type) }} ·
+                  {{ releaseDate(release.releaseDate) }}
+                </p>
+              </li>
+            }
+          </ul>
+        }
+
+        <div class="mt-3">
+          <a
+            routerLink="/lanzamientos"
+            class="inline-flex min-h-10 items-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-bone"
+          >
+            Ver lanzamientos →
+          </a>
+        </div>
+      </section>
+    </div>
+  }
+</section>

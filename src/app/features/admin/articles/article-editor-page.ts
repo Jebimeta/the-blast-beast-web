@@ -36,16 +36,19 @@ import type {
 import type { MediaSummary } from '../../../core/api/article.models';
 import { AuthService } from '../../../core/api/auth.service';
 import { problemMessage } from '../../../core/api/problem';
+import { formatDateTime } from '../../../core/format';
 import { NameListInput } from '../shared/name-list-input/name-list-input';
 
 const STATUS_LABELS: Record<AdminArticleStatus, string> = {
   draft: 'Borrador',
+  in_review: 'En revisión',
   published: 'Publicado',
   archived: 'Archivado',
 };
 
 const STATUS_CLASSES: Record<AdminArticleStatus, string> = {
   draft: 'border-line bg-surface-2 text-muted',
+  in_review: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
   published: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
   archived: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
 };
@@ -99,6 +102,11 @@ interface SaveWithCoverResult {
   coverError: string | null;
 }
 
+interface SubmitReviewResult extends SaveWithCoverResult {
+  submitted: boolean;
+  submitError: string | null;
+}
+
 @Component({
   selector: 'app-article-editor-page',
   imports: [ReactiveFormsModule, RouterLink, NameListInput],
@@ -119,6 +127,7 @@ export class ArticleEditorPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly publishing = signal(false);
+  protected readonly actionBusy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
   protected readonly preview = signal('');
@@ -135,6 +144,15 @@ export class ArticleEditorPage implements OnInit {
   protected readonly coverBusy = signal(false);
   protected readonly coverError = signal<string | null>(null);
   protected readonly status = signal<AdminArticleStatus>('draft');
+  protected readonly submittedAt = signal<string | null>(null);
+  protected readonly scheduledAt = signal<string | null>(null);
+  protected readonly scheduleInput = signal('');
+  protected readonly previewActive = signal(false);
+  protected readonly previewLinkUrl = signal<string | null>(null);
+  protected readonly previewCreatedAt = signal<string | null>(null);
+  protected readonly previewBusy = signal(false);
+  protected readonly previewError = signal<string | null>(null);
+  protected readonly previewCopied = signal(false);
   protected readonly slug = signal('');
   protected readonly publicSlug = signal('');
   protected readonly lastSavedAt = signal<Date | null>(null);
@@ -188,6 +206,14 @@ export class ArticleEditorPage implements OnInit {
       (cover.credit ?? '').trim() !== this.coverCredit().trim()
     );
   });
+  /** Cualquier operación en curso bloquea el resto de acciones del editor. */
+  protected readonly busy = computed(
+    () =>
+      this.saving() ||
+      this.publishing() ||
+      this.actionBusy() ||
+      this.previewBusy(),
+  );
 
   constructor() {
     this.form.valueChanges
@@ -211,7 +237,10 @@ export class ArticleEditorPage implements OnInit {
           this.form.valid &&
           !this.saving() &&
           !this.loading() &&
-          !this.isReadOnly()
+          !this.isReadOnly() &&
+          !this.publishing() &&
+          !this.actionBusy() &&
+          !this.previewBusy()
         ) {
           this.save(true);
         }
@@ -231,15 +260,12 @@ export class ArticleEditorPage implements OnInit {
   }
 
   protected save(silent = false): void {
-    if (this.isReadOnly()) {
+    if (this.isReadOnly() || this.busy()) {
       return;
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.scrollToFormStart();
-      return;
-    }
-    if (this.saving()) {
       return;
     }
 
@@ -292,7 +318,7 @@ export class ArticleEditorPage implements OnInit {
       this.scrollToFormStart();
       return;
     }
-    if (this.publishing()) {
+    if (this.busy()) {
       return;
     }
     if (!this.cover() && !this.coverFile()) {
@@ -348,9 +374,245 @@ export class ArticleEditorPage implements OnInit {
       });
   }
 
+  /**
+   * El redactor guarda los últimos cambios (incluida la portada si acaba de
+   * elegirla) y envía el borrador a revisión. El artículo debe tener portada.
+   */
+  protected submitReview(): void {
+    if (this.isAdmin() || this.isReadOnly() || this.busy()) {
+      return;
+    }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.scrollToFormStart();
+      return;
+    }
+    if (!this.cover() && !this.coverFile()) {
+      this.error.set('Añade una portada antes de enviar a revisión.');
+      this.scrollToCover();
+      return;
+    }
+
+    this.actionBusy.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+
+    const id = this.articleId();
+    const request = this.buildRequest();
+    const save$ = id
+      ? this.api.updateArticle(id, request)
+      : this.api.createArticle(request);
+
+    this.saveWithCover(save$)
+      .pipe(
+        switchMap((result): Observable<SubmitReviewResult> => {
+          if (result.coverError) {
+            return of<SubmitReviewResult>({
+              ...result,
+              submitted: false,
+              submitError: null,
+            });
+          }
+          return this.api.submitReview(result.article.id).pipe(
+            map(
+              (article): SubmitReviewResult => ({
+                ...result,
+                article,
+                submitted: true,
+                submitError: null,
+              }),
+            ),
+            catchError((error: unknown) =>
+              of<SubmitReviewResult>({
+                ...result,
+                submitted: false,
+                submitError: problemMessage(
+                  error,
+                  'No se pudo enviar a revisión',
+                ),
+              }),
+            ),
+          );
+        }),
+      )
+      .subscribe({
+        next: ({ article, coverUploaded, coverError, submitError }) => {
+          this.actionBusy.set(false);
+          this.lastSavedAt.set(new Date());
+          this.applyArticle(article, coverUploaded);
+          if (id === null) {
+            void this.router.navigate(['/admin/articulos', article.id], {
+              replaceUrl: true,
+            });
+          }
+          if (coverError) {
+            this.coverError.set(coverError);
+            this.error.set(
+              'No se envió a revisión: la portada no se pudo subir. El artículo sigue en borrador.',
+            );
+            return;
+          }
+          if (submitError) {
+            this.error.set(submitError);
+            return;
+          }
+          this.notice.set('Artículo enviado a revisión');
+        },
+        error: (error: unknown) => {
+          this.actionBusy.set(false);
+          this.error.set(
+            problemMessage(error, 'No se pudo guardar el artículo antes de enviarlo a revisión'),
+          );
+        },
+      });
+  }
+
+  protected returnToDraft(): void {
+    const id = this.articleId();
+    if (id === null || !this.isAdmin() || this.status() !== 'in_review' || this.busy()) {
+      return;
+    }
+    this.runStatusAction(
+      this.api.returnToDraft(id),
+      'Artículo devuelto a borrador',
+    );
+  }
+
+  protected updateScheduleInput(event: Event): void {
+    this.scheduleInput.set((event.target as HTMLInputElement).value);
+  }
+
+  protected schedule(): void {
+    const id = this.articleId();
+    if (
+      id === null ||
+      !this.isAdmin() ||
+      this.busy() ||
+      (this.status() !== 'draft' && this.status() !== 'in_review')
+    ) {
+      return;
+    }
+    const raw = this.scheduleInput().trim();
+    if (!raw) {
+      this.error.set('Elige una fecha y hora para programar la publicación.');
+      return;
+    }
+    const scheduledAt = new Date(raw);
+    if (Number.isNaN(scheduledAt.getTime())) {
+      this.error.set('La fecha de programación no es válida.');
+      return;
+    }
+
+    this.actionBusy.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    this.api
+      .scheduleArticle(id, { scheduledAt: scheduledAt.toISOString() })
+      .subscribe({
+        next: (article) => {
+          this.actionBusy.set(false);
+          this.scheduleInput.set('');
+          this.applyArticle(article);
+          this.notice.set('Publicación programada');
+        },
+        error: (error: unknown) => {
+          this.actionBusy.set(false);
+          this.error.set(
+            problemMessage(error, 'No se pudo programar la publicación'),
+          );
+        },
+      });
+  }
+
+  protected cancelSchedule(): void {
+    const id = this.articleId();
+    if (id === null || !this.isAdmin() || !this.scheduledAt() || this.busy()) {
+      return;
+    }
+    this.runStatusAction(
+      this.api.cancelSchedule(id),
+      'Programación cancelada',
+    );
+  }
+
+  protected createPreviewLink(): void {
+    const id = this.articleId();
+    if (id === null || this.busy()) {
+      return;
+    }
+    const regenerating = this.previewActive();
+    this.previewBusy.set(true);
+    this.previewError.set(null);
+    this.notice.set(null);
+    this.api.createPreviewLink(id).subscribe({
+      next: (link) => {
+        this.previewBusy.set(false);
+        this.previewActive.set(true);
+        this.previewLinkUrl.set(link.url);
+        this.previewCreatedAt.set(link.createdAt);
+        this.previewCopied.set(false);
+        this.notice.set(
+          regenerating
+            ? 'Enlace de previsualización regenerado'
+            : 'Enlace de previsualización creado',
+        );
+      },
+      error: (error: unknown) => {
+        this.previewBusy.set(false);
+        this.previewError.set(
+          problemMessage(error, 'No se pudo crear el enlace de previsualización'),
+        );
+      },
+    });
+  }
+
+  protected revokePreviewLink(): void {
+    const id = this.articleId();
+    if (id === null || this.busy()) {
+      return;
+    }
+    this.previewBusy.set(true);
+    this.previewError.set(null);
+    this.notice.set(null);
+    this.api.revokePreviewLink(id).subscribe({
+      next: () => {
+        this.previewBusy.set(false);
+        this.previewActive.set(false);
+        this.previewLinkUrl.set(null);
+        this.previewCreatedAt.set(null);
+        this.previewCopied.set(false);
+        this.notice.set('Enlace de previsualización revocado');
+      },
+      error: (error: unknown) => {
+        this.previewBusy.set(false);
+        this.previewError.set(
+          problemMessage(error, 'No se pudo revocar el enlace de previsualización'),
+        );
+      },
+    });
+  }
+
+  protected copyPreviewLink(): void {
+    const url = this.previewLinkUrl();
+    if (!url) {
+      return;
+    }
+    if (!navigator.clipboard) {
+      this.previewError.set('Este navegador no permite copiar al portapapeles');
+      return;
+    }
+    navigator.clipboard
+      .writeText(url)
+      .then(() => {
+        this.previewError.set(null);
+        this.previewCopied.set(true);
+      })
+      .catch(() => this.previewError.set('No se pudo copiar el enlace de previsualización'));
+  }
+
   protected unpublish(): void {
     const id = this.articleId();
-    if (id === null || !this.isAdmin()) {
+    if (id === null || !this.isAdmin() || this.busy()) {
       return;
     }
     this.runStatusAction(this.api.unpublishArticle(id), 'Artículo devuelto a borrador');
@@ -358,7 +620,7 @@ export class ArticleEditorPage implements OnInit {
 
   protected archive(): void {
     const id = this.articleId();
-    if (id === null || !this.isAdmin()) {
+    if (id === null || !this.isAdmin() || this.busy()) {
       return;
     }
     this.runStatusAction(this.api.archiveArticle(id), 'Artículo archivado');
@@ -366,17 +628,22 @@ export class ArticleEditorPage implements OnInit {
 
   protected remove(): void {
     const id = this.articleId();
-    if (id === null || !this.isAdmin()) {
+    if (id === null || !this.isAdmin() || this.busy()) {
       return;
     }
     if (!confirm('¿Eliminar este artículo? Esta acción no se puede deshacer.')) {
       return;
     }
+    this.actionBusy.set(true);
+    this.error.set(null);
+    this.notice.set(null);
     this.api.deleteArticle(id).subscribe({
       next: () => {
+        this.actionBusy.set(false);
         void this.router.navigate(['/admin/articulos']);
       },
       error: (error: unknown) => {
+        this.actionBusy.set(false);
         this.error.set(problemMessage(error, 'No se pudo eliminar el artículo'));
       },
     });
@@ -530,29 +797,35 @@ export class ArticleEditorPage implements OnInit {
 
   protected restore(revision: ArticleRevision): void {
     const id = this.articleId();
-    if (id === null || this.isReadOnly()) {
+    if (id === null || this.isReadOnly() || this.busy()) {
       return;
     }
     if (!confirm(`¿Restaurar la versión «${revision.title}»?`)) {
       return;
     }
+    this.actionBusy.set(true);
+    this.error.set(null);
+    this.notice.set(null);
     this.api.restoreRevision(id, revision.id).subscribe({
       next: (article) => {
+        this.actionBusy.set(false);
         this.applyArticle(article);
         this.notice.set('Revisión restaurada');
         this.loadRevisions();
       },
       error: (error: unknown) => {
+        this.actionBusy.set(false);
         this.error.set(problemMessage(error, 'No se pudo restaurar la revisión'));
       },
     });
   }
 
   protected revisionDate(value: string): string {
-    return new Date(value).toLocaleString('es-ES', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
+    return formatDateTime(value);
+  }
+
+  protected dateTime(value: string | null | undefined): string {
+    return formatDateTime(value);
   }
 
   protected generateSocialSummary(): void {
@@ -658,6 +931,16 @@ export class ArticleEditorPage implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     this.notice.set(null);
+    this.actionBusy.set(false);
+    this.submittedAt.set(null);
+    this.scheduledAt.set(null);
+    this.scheduleInput.set('');
+    this.previewActive.set(false);
+    this.previewLinkUrl.set(null);
+    this.previewCreatedAt.set(null);
+    this.previewBusy.set(false);
+    this.previewError.set(null);
+    this.previewCopied.set(false);
     this.resetSocialSummary();
 
     forkJoin({
@@ -696,6 +979,14 @@ export class ArticleEditorPage implements OnInit {
       canonicalUrl: article.canonicalUrl ?? '',
     });
     this.status.set(article.status);
+    this.submittedAt.set(article.submittedAt ?? null);
+    this.scheduledAt.set(article.scheduledAt ?? null);
+    this.previewActive.set(article.previewActive);
+    if (!article.previewActive) {
+      this.previewLinkUrl.set(null);
+      this.previewCreatedAt.set(null);
+      this.previewCopied.set(false);
+    }
     this.slug.set(article.slug);
     this.publicSlug.set(article.slug);
     this.preview.set(article.bodyHtml);
@@ -727,6 +1018,16 @@ export class ArticleEditorPage implements OnInit {
       canonicalUrl: '',
     });
     this.status.set('draft');
+    this.submittedAt.set(null);
+    this.scheduledAt.set(null);
+    this.scheduleInput.set('');
+    this.previewActive.set(false);
+    this.previewLinkUrl.set(null);
+    this.previewCreatedAt.set(null);
+    this.previewBusy.set(false);
+    this.previewError.set(null);
+    this.previewCopied.set(false);
+    this.actionBusy.set(false);
     this.slug.set('');
     this.publicSlug.set('');
     this.preview.set('');
@@ -873,14 +1174,20 @@ export class ArticleEditorPage implements OnInit {
   }
 
   private runStatusAction(action: Observable<AdminArticleDetail>, message: string): void {
+    if (this.busy()) {
+      return;
+    }
+    this.actionBusy.set(true);
     this.error.set(null);
     this.notice.set(null);
     action.subscribe({
       next: (article) => {
+        this.actionBusy.set(false);
         this.applyArticle(article);
         this.notice.set(message);
       },
       error: (error: unknown) => {
+        this.actionBusy.set(false);
         this.error.set(problemMessage(error, 'La operación no se pudo completar'));
       },
     });

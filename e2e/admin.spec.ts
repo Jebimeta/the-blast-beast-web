@@ -4,17 +4,156 @@ import {
   deleteTestRelease,
   deleteTestUser,
   loginAsAdmin,
+  revokeTestInvitations,
 } from './support';
 
 test.describe('Redacción', () => {
-  test('el panel exige sesión y el login lleva al listado', async ({ page }) => {
+  test('el panel exige sesión y el login lleva al resumen editorial', async ({
+    page,
+  }) => {
     await page.goto('/admin/articulos');
     await expect(page).toHaveURL(/\/admin\/login/);
 
     await loginAsAdmin(page);
     await expect(
+      page.getByRole('heading', { name: 'Resumen editorial', exact: true }),
+    ).toBeVisible();
+
+    await page
+      .getByRole('navigation', { name: 'Navegación de redacción' })
+      .getByRole('link', { name: 'Artículos', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/articulos$/);
+    await expect(
       page.getByRole('heading', { name: 'Artículos', exact: true }),
     ).toBeVisible();
+  });
+
+  test('el resumen editorial, las invitaciones pendientes y la auditoría', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+    const stamp = Date.now();
+    const inviteName = `Invitado auditoría ${stamp}`;
+    const inviteEmail = `invitado.auditoria.${stamp}@theblastbeast.com`;
+
+    try {
+      await loginAsAdmin(page);
+
+      await expect(
+        page.getByRole('heading', { name: 'Resumen editorial', exact: true }),
+      ).toBeVisible();
+      await expect(page.locator('dl > div')).toHaveCount(5);
+      for (const label of [
+        'Borradores',
+        'En revisión',
+        'Programados',
+        'Sin portada',
+        'Sin texto alternativo',
+      ]) {
+        await expect(
+          page.locator('dt').filter({ hasText: label }).first(),
+        ).toBeVisible();
+      }
+      for (const title of [
+        'Borradores pendientes',
+        'En revisión',
+        'Programados próximamente',
+        'Sin portada',
+        'Sin texto alternativo',
+        'Lanzamientos próximos',
+      ]) {
+        await expect(
+          page.getByRole('heading', { name: title, exact: true }),
+        ).toBeVisible();
+      }
+
+      const adminNav = page.getByRole('navigation', {
+        name: 'Navegación de redacción',
+      });
+      await expect(adminNav.locator('ul a')).toHaveCount(8);
+      for (const section of [
+        'Inicio',
+        'Artículos',
+        'Radar',
+        'Agenda',
+        'Contactos',
+        'Redactores',
+        'Auditoría',
+        'Cuenta',
+      ]) {
+        await expect(
+          adminNav.getByRole('link', { name: section, exact: true }),
+        ).toBeVisible();
+      }
+
+      // Invitación manual sin aceptar y revocación desde la lista de pendientes.
+      await adminNav
+        .getByRole('link', { name: 'Redactores', exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/admin\/redactores$/);
+      await expect(
+        page.getByRole('heading', { name: 'Redactores', exact: true }),
+      ).toBeVisible();
+
+      await page.getByRole('button', { name: '+ Invitar redactor' }).click();
+      await page.getByLabel('Nombre', { exact: true }).fill(inviteName);
+      await page.getByLabel('Correo', { exact: true }).fill(inviteEmail);
+      await page.getByRole('button', { name: 'Crear invitación' }).click();
+      await expect(
+        page.getByText(`Invitación creada para ${inviteName}`),
+      ).toBeVisible();
+      await expect(page.locator('#invitation-url')).toHaveValue(
+        /\/admin\/invitar\/[A-Za-z0-9_-]+$/,
+      );
+
+      const pendingSection = page.locator(
+        'section[aria-labelledby="pending-invitations-title"]',
+      );
+      const pendingRow = pendingSection.locator('li', {
+        hasText: inviteEmail,
+      });
+      await expect(pendingRow).toBeVisible();
+      await expect(pendingRow).toContainText(inviteName);
+
+      page.once('dialog', (dialog) => dialog.accept());
+      await pendingRow
+        .getByRole('button', { name: 'Revocar', exact: true })
+        .click();
+      await expect(
+        page.getByText(`Invitación revocada: ${inviteEmail}`),
+      ).toBeVisible();
+      await expect(
+        pendingSection.locator('li', { hasText: inviteEmail }),
+      ).toHaveCount(0);
+
+      // La auditoría refleja las altas y revocaciones de invitaciones.
+      await adminNav
+        .getByRole('link', { name: 'Auditoría', exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/admin\/auditoria$/);
+      await expect(
+        page.getByRole('heading', { name: 'Auditoría', exact: true }),
+      ).toBeVisible();
+
+      const createdEntry = page.locator('ol > li', {
+        hasText: `Invitación creada para ${inviteEmail}`,
+      });
+      await expect(createdEntry).toBeVisible();
+      await expect(createdEntry).toContainText('Crear invitación');
+      await expect(createdEntry).toContainText('invitation.create');
+      await expect(createdEntry).toContainText('Redacción Blast Beast');
+
+      const revokedEntry = page.locator('ol > li', {
+        hasText: `Invitación revocada para ${inviteEmail}`,
+      });
+      await expect(revokedEntry).toBeVisible();
+      await expect(revokedEntry).toContainText('Revocar invitación');
+      await expect(revokedEntry).toContainText('invitation.revoke');
+    } finally {
+      await revokeTestInvitations(request, inviteEmail);
+    }
   });
 
   test('crear, publicar, comprobar en el portal y eliminar un artículo', async ({
@@ -224,6 +363,11 @@ test.describe('Redacción', () => {
 
   test('el listado editorial filtra por estado y texto', async ({ page }) => {
     await loginAsAdmin(page);
+    await page
+      .getByRole('navigation', { name: 'Navegación de redacción' })
+      .getByRole('link', { name: 'Artículos', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/articulos$/);
 
     await page.getByPlaceholder(/Buscar/i).first().fill('Metallica');
     await expect(
@@ -275,27 +419,33 @@ test.describe('Redacción', () => {
     );
   });
 
-  test('el administrador gestiona redactores y un redactor solo redacta borradores', async ({
+  test('el administrador invita a un redactor y revisa su flujo editorial', async ({
     page,
     browser,
     baseURL,
     request,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const stamp = Date.now();
     const editorName = `Redactor e2e ${stamp}`;
     const editorEmail = `redactor.e2e.${stamp}@theblastbeast.com`;
     const editorPassword = 'RedactorE2E2026!';
     const articleTitle = `Borrador e2e redactor ${stamp}`;
+    const excerpt = `Entradilla de la prueba e2e ${stamp}.`;
+    const body = `## Borrador del redactor\n\nContenido e2e ${stamp}.`;
+    const coverAlt = `Portada e2e ${stamp}`;
     let editorContext: BrowserContext | undefined;
+    let previewContext: BrowserContext | undefined;
     let articleUrl = '';
     let articleId: number | undefined;
 
     try {
-      // El administrador crea el perfil de redactor desde el panel.
+      // El administrador invita al redactor; sin SMTP recibe un enlace manual.
       await loginAsAdmin(page);
-      await page
-        .getByRole('navigation', { name: 'Navegación de redacción' })
+      const adminNav = page.getByRole('navigation', {
+        name: 'Navegación de redacción',
+      });
+      await adminNav
         .getByRole('link', { name: 'Redactores', exact: true })
         .click();
       await expect(page).toHaveURL(/\/admin\/redactores$/);
@@ -303,43 +453,78 @@ test.describe('Redacción', () => {
         page.getByRole('heading', { name: 'Redactores', exact: true }),
       ).toBeVisible();
 
-      await page.getByRole('button', { name: '+ Nuevo redactor' }).click();
+      await page.getByRole('button', { name: '+ Invitar redactor' }).click();
+      await expect(
+        page.getByText('Invitar redactor', { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByLabel('Contraseña inicial')).toHaveCount(0);
       await page.getByLabel('Nombre', { exact: true }).fill(editorName);
       await page.getByLabel('Correo', { exact: true }).fill(editorEmail);
-      await page.getByLabel('Contraseña inicial').fill(editorPassword);
-      await page.getByRole('button', { name: 'Crear redactor' }).click();
+      await page.getByRole('button', { name: 'Crear invitación' }).click();
       await expect(
-        page.getByText(`Redactor creado: ${editorName}`),
+        page.getByText(`Invitación creada para ${editorName}`),
       ).toBeVisible();
-      await expect(page.locator('li', { hasText: editorEmail })).toBeVisible();
+      const invitationUrl = await page.locator('#invitation-url').inputValue();
+      expect(invitationUrl).toMatch(/\/admin\/invitar\/[A-Za-z0-9_-]+$/);
 
-      // El redactor entra en otro navegador: solo ve sus artículos y su cuenta.
+      const pendingSection = page.locator(
+        'section[aria-labelledby="pending-invitations-title"]',
+      );
+      await expect(
+        pendingSection.locator('li', { hasText: editorEmail }),
+      ).toBeVisible();
+
+      // El redactor acepta la invitación en otro navegador y elige su contraseña.
       editorContext = await browser.newContext({
         baseURL: baseURL ?? 'http://localhost:8088',
         locale: 'es-ES',
       });
       const editorPage = await editorContext.newPage();
 
-      await editorPage.goto('/admin/login');
-      await editorPage.getByLabel('Correo').fill(editorEmail);
-      await editorPage.getByLabel('Contraseña', { exact: true }).fill(editorPassword);
-      await editorPage.getByRole('button', { name: 'Entrar' }).click();
-      await expect(editorPage).toHaveURL(/\/admin\/articulos$/);
+      await editorPage.goto(invitationUrl);
       await expect(
-        editorPage.getByRole('heading', { name: 'Mis artículos', exact: true }),
+        editorPage.getByRole('heading', {
+          name: 'Activa tu cuenta',
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(
+        editorPage.getByText(editorEmail, { exact: true }),
+      ).toBeVisible();
+      await editorPage.locator('#invitation-password').fill(editorPassword);
+      await editorPage.locator('#invitation-confirm').fill(editorPassword);
+      await editorPage
+        .getByRole('button', { name: 'Activar cuenta', exact: true })
+        .click();
+      await expect(editorPage).toHaveURL(/\/admin$/);
+      await expect(
+        editorPage.getByRole('heading', {
+          name: 'Resumen editorial',
+          exact: true,
+        }),
       ).toBeVisible();
 
+      // El redactor solo ve Inicio, Mis artículos y Cuenta.
       const editorNav = editorPage.getByRole('navigation', {
         name: 'Navegación de redacción',
       });
+      await expect(
+        editorNav.getByRole('link', { name: 'Inicio', exact: true }),
+      ).toBeVisible();
       await expect(
         editorNav.getByRole('link', { name: 'Mis artículos', exact: true }),
       ).toBeVisible();
       await expect(
         editorNav.getByRole('link', { name: 'Cuenta', exact: true }),
       ).toBeVisible();
-      await expect(editorNav.getByRole('link')).toHaveCount(3);
-      for (const adminSection of ['Radar', 'Agenda', 'Contactos', 'Redactores']) {
+      await expect(editorNav.locator('ul a')).toHaveCount(3);
+      for (const adminSection of [
+        'Radar',
+        'Agenda',
+        'Contactos',
+        'Redactores',
+        'Auditoría',
+      ]) {
         await expect(
           editorNav.getByRole('link', { name: adminSection, exact: true }),
         ).toHaveCount(0);
@@ -363,18 +548,15 @@ test.describe('Redacción', () => {
       await expect(
         editorPage.getByRole('button', { name: 'Archivar', exact: true }),
       ).toHaveCount(0);
+      await expect(editorPage.locator('#schedule-panel')).toHaveCount(0);
       await expect(editorPage.locator('#social-panel')).toHaveCount(0);
       await expect(
         editorPage.getByText('Zona peligrosa', { exact: false }),
       ).toHaveCount(0);
 
       await editorPage.getByLabel('Titular').fill(articleTitle);
-      await editorPage
-        .getByLabel('Entradilla')
-        .fill(`Entradilla de la prueba e2e ${stamp}.`);
-      await editorPage
-        .getByLabel('Cuerpo (Markdown)')
-        .fill(`## Borrador del redactor\n\nContenido e2e ${stamp}.`);
+      await editorPage.getByLabel('Entradilla').fill(excerpt);
+      await editorPage.getByLabel('Cuerpo (Markdown)').fill(body);
       await editorPage
         .locator('#categoryId')
         .selectOption({ label: 'Noticias' });
@@ -382,13 +564,12 @@ test.describe('Redacción', () => {
         .getByLabel('Imagen de portada')
         .setInputFiles('e2e/fixtures/portada.png');
       await expect(editorPage.locator('#cover-panel img')).toBeVisible();
-      await editorPage
-        .getByLabel('Texto alternativo')
-        .fill(`Portada e2e ${stamp}`);
+      await editorPage.getByLabel('Texto alternativo').fill(coverAlt);
       await expect(
-        editorPage.getByText('Como redactor, los cambios se guardan como borrador.', {
-          exact: false,
-        }),
+        editorPage.getByText(
+          'Como redactor, los cambios se guardan como borrador.',
+          { exact: false },
+        ),
       ).toBeVisible();
 
       await editorPage
@@ -403,6 +584,77 @@ test.describe('Redacción', () => {
         editorPage.getByRole('heading', { name: 'Editar artículo', exact: true }),
       ).toBeVisible();
       await expect(editorPage.getByLabel('Titular')).toHaveValue(articleTitle);
+
+      // El autor crea un enlace de previsualización privado para su borrador.
+      await editorPage
+        .getByRole('button', { name: 'Crear enlace', exact: true })
+        .click();
+      await expect(
+        editorPage.getByText('Enlace de previsualización creado', {
+          exact: true,
+        }),
+      ).toBeVisible();
+      const previewUrl = await editorPage
+        .locator('#preview-link-url')
+        .inputValue();
+      expect(previewUrl).toMatch(/\/previsualizacion\/[A-Za-z0-9_-]+$/);
+      const previewToken = new URL(previewUrl).pathname.split('/').pop()!;
+      const previewApi = await request.get(`/api/v1/preview/${previewToken}`);
+      expect(previewApi.status()).toBe(200);
+      expect(previewApi.headers()['cache-control']).toBe('no-store');
+      expect(previewApi.headers()['x-robots-tag']).toBe('noindex, nofollow');
+
+      previewContext = await browser.newContext({
+        baseURL: baseURL ?? 'http://localhost:8088',
+        locale: 'es-ES',
+      });
+      const previewPage = await previewContext.newPage();
+      await previewPage.goto(previewUrl);
+      await expect(
+        previewPage.getByText('Previsualización privada', { exact: false }),
+      ).toBeVisible();
+      await expect(previewPage.locator('main#contenido h1')).toHaveText(
+        articleTitle,
+      );
+      await expect(previewPage.locator('.article-body')).toContainText(
+        'Contenido e2e',
+      );
+      await expect(
+        previewPage.locator('meta[name="robots"]'),
+      ).toHaveAttribute('content', 'noindex,follow');
+      await previewContext.close();
+      previewContext = undefined;
+
+      // El redactor guarda y envía a revisión; el artículo pasa a solo lectura.
+      await editorPage
+        .getByRole('button', { name: 'Enviar a revisión', exact: true })
+        .first()
+        .click();
+      await expect(
+        editorPage.getByText('Artículo enviado a revisión', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        editorPage.getByRole('heading', { name: 'Ver artículo', exact: true }),
+      ).toBeVisible();
+      await expect(
+        editorPage.getByText(
+          'Este artículo está en revisión y se muestra en solo lectura.',
+          { exact: false },
+        ),
+      ).toBeVisible();
+      await expect(editorPage.getByLabel('Titular')).toBeDisabled();
+      await expect(
+        editorPage.getByRole('button', { name: 'Guardar borrador', exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        editorPage.getByRole('button', {
+          name: 'Enviar a revisión',
+          exact: true,
+        }),
+      ).toHaveCount(0);
+      await expect(
+        editorPage.getByRole('button', { name: 'Regenerar enlace', exact: true }),
+      ).toBeVisible();
 
       // La API también bloquea las acciones de administración para el redactor.
       const editorLogin = await request.post('/api/v1/auth/login', {
@@ -427,6 +679,14 @@ test.describe('Redacción', () => {
         headers: authHeaders,
       });
       expect(forbiddenReleases.status()).toBe(403);
+      const forbiddenAudit = await request.get('/api/v1/admin/audit', {
+        headers: authHeaders,
+      });
+      expect(forbiddenAudit.status()).toBe(403);
+      const editorDashboard = await request.get('/api/v1/admin/dashboard', {
+        headers: authHeaders,
+      });
+      expect(editorDashboard.status()).toBe(200);
       const ownArticles = await request.get('/api/v1/admin/articles', {
         headers: authHeaders,
       });
@@ -438,13 +698,67 @@ test.describe('Redacción', () => {
         articleId,
       ]);
 
-      // El administrador publica el borrador del redactor.
+      // El administrador programa, cancela, devuelve a borrador y publica.
       await page.goto(articleUrl);
+      await expect(
+        page.getByRole('heading', { name: 'Panel editorial' }),
+      ).toBeVisible();
+      await expect(page.getByText('Enviado a revisión:', { exact: false })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Devolver a borrador', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Publicar', exact: true }),
+      ).toBeVisible();
+
+      const scheduledRaw = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 16);
+      await page.locator('#scheduledAt').fill(scheduledRaw);
+      await page.getByRole('button', { name: 'Programar', exact: true }).click();
+      await expect(
+        page.getByText('Publicación programada', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.locator('#schedule-panel').getByText('Programado para', {
+          exact: false,
+        }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', {
+          name: 'Cancelar programación',
+          exact: true,
+        }),
+      ).toBeVisible();
+
       await page
-        .getByRole('button', { name: 'Publicar', exact: true })
+        .getByRole('button', { name: 'Cancelar programación', exact: true })
         .click();
       await expect(
+        page.getByText('Programación cancelada', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.locator('#schedule-panel').getByText('Programado para', {
+          exact: false,
+        }),
+      ).toHaveCount(0);
+
+      await page
+        .getByRole('button', { name: 'Devolver a borrador', exact: true })
+        .click();
+      await expect(
+        page.getByText('Artículo devuelto a borrador', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Devolver a borrador', exact: true }),
+      ).toHaveCount(0);
+
+      await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+      await expect(
         page.getByText('Artículo publicado', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Despublicar', exact: true }),
       ).toBeVisible();
 
       // El redactor lo ve en solo lectura: sin editar, publicar, archivar,
@@ -469,6 +783,7 @@ test.describe('Redacción', () => {
       await expect(
         editorPage.getByRole('button', { name: 'Archivar', exact: true }),
       ).toHaveCount(0);
+      await expect(editorPage.locator('#schedule-panel')).toHaveCount(0);
       await expect(editorPage.locator('#social-panel')).toHaveCount(0);
       await expect(editorPage.getByText('Zona peligrosa')).toHaveCount(0);
       await expect(editorPage.getByLabel('Texto alternativo')).toBeDisabled();
@@ -512,10 +827,12 @@ test.describe('Redacción', () => {
       ).toBeVisible();
       await expect(page.locator('li', { hasText: editorEmail })).toHaveCount(0);
     } finally {
-      // Cierra el contexto del redactor aunque falle el flujo y limpia por API
-      // en el orden correcto: primero el artículo y después el perfil.
+      // Cierra los contextos aunque falle el flujo y limpia por API en el orden
+      // correcto: artículo, invitaciones pendientes y perfil.
+      await previewContext?.close();
       await editorContext?.close();
       await deleteTestArticle(request, articleTitle, articleId);
+      await revokeTestInvitations(request, editorEmail);
       await deleteTestUser(request, editorEmail);
     }
   });

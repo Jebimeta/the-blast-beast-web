@@ -14,6 +14,7 @@ import {
 import { agendaResolver } from './features/agenda/agenda.resolvers';
 import { bandResolver } from './features/bands/band.resolver';
 import { homeResolver } from './features/home/home.resolver';
+import { previewResolver } from './features/preview/preview.resolver';
 import { releasesResolver } from './features/releases/releases.resolver';
 import { searchResolver } from './features/search/search.resolver';
 import { latestTickerResolver } from './layout/latest-ticker/latest-ticker.resolver';
@@ -142,10 +143,25 @@ export const routes: Routes = [
       import('./features/static/legal-page').then((m) => m.LegalPage),
   },
   {
+    path: 'previsualizacion/:token',
+    title: 'Previsualización — The Blast Beast',
+    resolve: { preview: previewResolver },
+    loadComponent: () =>
+      import('./features/preview/preview-page').then((m) => m.PreviewPage),
+  },
+  {
     path: 'admin/login',
     title: 'Acceso a redacción — The Blast Beast',
     loadComponent: () =>
       import('./features/admin/login-page').then((m) => m.AdminLoginPage),
+  },
+  {
+    path: 'admin/invitar/:token',
+    title: 'Aceptar invitación — The Blast Beast',
+    loadComponent: () =>
+      import('./features/admin/invitations/invitation-accept-page').then(
+        (m) => m.InvitationAcceptPage,
+      ),
   },
   {
     path: 'admin',
@@ -156,7 +172,11 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'articulos',
+        title: 'Inicio — Redacción',
+        loadComponent: () =>
+          import('./features/admin/dashboard/admin-dashboard-page').then(
+            (m) => m.AdminDashboardPage,
+          ),
       },
       {
         path: 'articulos',
@@ -216,6 +236,15 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/users/admin-users-page').then(
             (m) => m.AdminUsersPage,
+          ),
+      },
+      {
+        path: 'auditoria',
+        title: 'Auditoría — Redacción',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./features/admin/audit/admin-audit-page').then(
+            (m) => m.AdminAuditPage,
           ),
       },
       {

@@ -13,6 +13,8 @@ const PUBLIC_PAGES = [
   { path: '/contacto', label: 'contacto' },
   { path: '/privacidad', label: 'privacidad' },
   { path: '/aviso-legal', label: 'aviso legal' },
+  { path: '/admin/invitar/no-existe', label: 'invitación no válida' },
+  { path: '/previsualizacion/no-existe', label: 'previsualización no disponible' },
   { path: '/esta-ruta-no-existe', label: '404' },
 ];
 
@@ -43,11 +45,13 @@ test.describe('Accesibilidad WCAG 2.1 AA', () => {
     await loginAsAdmin(page);
 
     const adminPages = [
+      { path: '/admin', label: 'resumen editorial' },
       { path: '/admin/articulos', label: 'listado editorial' },
       { path: '/admin/articulos/nuevo', label: 'editor de artículo' },
       { path: '/admin/radar', label: 'radar editorial' },
       { path: '/admin/agenda', label: 'agenda editorial' },
       { path: '/admin/redactores', label: 'redactores' },
+      { path: '/admin/auditoria', label: 'auditoría' },
     ];
 
     for (const target of adminPages) {
@@ -55,6 +59,20 @@ test.describe('Accesibilidad WCAG 2.1 AA', () => {
       await expect(
         page.getByRole('heading', { name: 'Panel editorial' }),
       ).toBeVisible();
+      if (target.path === '/admin') {
+        // Espera a que termine la carga inicial del resumen antes de axe.
+        const refresh = page.getByRole('button', { name: 'Actualizar' });
+        await expect(refresh).toBeEnabled();
+        await expect(refresh).toHaveCSS('opacity', '1');
+        await expect(
+          page.getByRole('heading', { name: 'Resumen editorial' }),
+        ).toBeVisible();
+      }
+      if (target.path === '/admin/auditoria') {
+        const refresh = page.getByRole('button', { name: 'Actualizar' });
+        await expect(refresh).toBeEnabled();
+        await expect(refresh).toHaveCSS('opacity', '1');
+      }
       if (target.path === '/admin/agenda') {
         // Espera a que termine la carga inicial: los botones deshabilitados
         // usan opacidad y axe los marca por contraste mientras dura el fetch o
