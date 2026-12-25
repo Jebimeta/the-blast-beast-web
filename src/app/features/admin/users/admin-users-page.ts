@@ -431,6 +431,40 @@ export class AdminUsersPage implements OnInit {
       });
   }
 
+  protected resetTwoFactor(user: AdminUser): void {
+    if (this.busyId() !== null) {
+      return;
+    }
+    if (
+      !confirm(
+        `¿Restablecer la verificación en dos pasos de ${user.displayName}? Se borrarán su clave TOTP y sus códigos de recuperación; podrá entrar solo con contraseña hasta que la vuelva a activar.`,
+      )
+    ) {
+      return;
+    }
+    this.busyId.set(user.id);
+    this.error.set(null);
+    this.notice.set(null);
+    this.api.resetUserTwoFactor(user.id).subscribe({
+      next: () => {
+        this.busyId.set(null);
+        this.notice.set(
+          `Verificación en dos pasos restablecida para ${user.displayName}`,
+        );
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.busyId.set(null);
+        this.error.set(
+          problemMessage(
+            error,
+            'No se pudo restablecer la verificación en dos pasos',
+          ),
+        );
+      },
+    });
+  }
+
   protected remove(user: AdminUser): void {
     if (this.busyId() !== null) {
       return;

@@ -345,6 +345,13 @@ export class AdminApiService {
     );
   }
 
+  resetUserTwoFactor(id: number): Observable<void> {
+    return this.http.post<void>(
+      `${this.baseUrl}/api/v1/admin/users/${id}/two-factor/reset`,
+      {},
+    );
+  }
+
   deleteUser(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/api/v1/admin/users/${id}`);
   }

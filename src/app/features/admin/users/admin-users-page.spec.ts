@@ -19,6 +19,7 @@ function editor(overrides: Partial<AdminUser> = {}): AdminUser {
     displayName: 'Redactor Uno',
     role: 'EDITOR',
     status: 'ACTIVE',
+    twoFactorEnabled: false,
     createdAt: '2026-01-10T10:00:00Z',
     updatedAt: '2026-02-11T10:00:00Z',
     ...overrides,
@@ -69,6 +70,7 @@ describe('AdminUsersPage', () => {
   const revokeInvitation = vi.fn();
   const updateUser = vi.fn();
   const resetUserPassword = vi.fn();
+  const resetUserTwoFactor = vi.fn();
   const deleteUser = vi.fn();
   const originalClipboard = Object.getOwnPropertyDescriptor(
     navigator,
@@ -104,6 +106,7 @@ describe('AdminUsersPage', () => {
             revokeInvitation,
             updateUser,
             resetUserPassword,
+            resetUserTwoFactor,
             deleteUser,
           },
         },
@@ -399,6 +402,91 @@ describe('AdminUsersPage', () => {
       password: 'NuevaClave2026!',
     });
     expect(root.textContent).toContain('Contraseña restablecida para Redactor Uno');
+  });
+
+  it('muestra el estado 2FA de cada perfil y solo permite restablecerlo a terceros', () => {
+    const selfAdmin = editor({
+      id: 99,
+      email: 'redaccion@theblastbeast.com',
+      displayName: 'Redacción Blast Beast',
+      role: 'ADMIN',
+      twoFactorEnabled: true,
+    });
+    const withTwoFactor = editor({
+      id: 2,
+      email: 'con2fa@theblastbeast.com',
+      displayName: 'Redactora 2FA',
+      twoFactorEnabled: true,
+    });
+    const withoutTwoFactor = editor({
+      id: 3,
+      email: 'sin2fa@theblastbeast.com',
+      displayName: 'Redactor Sin 2FA',
+    });
+    const fixture = setup([selfAdmin, withTwoFactor, withoutTwoFactor]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const rows = root.querySelectorAll('section > ul > li');
+    expect(rows).toHaveLength(3);
+    expect(rows[0].textContent).toContain('2FA activo');
+    expect(buttonTexts(rows[0])).not.toContain('Restablecer 2FA');
+    expect(rows[1].textContent).toContain('2FA activo');
+    expect(buttonTexts(rows[1])).toContain('Restablecer 2FA');
+    expect(rows[2].textContent).toContain('Sin 2FA');
+    expect(buttonTexts(rows[2])).not.toContain('Restablecer 2FA');
+  });
+
+  it('restablece la verificación en dos pasos de un redactor tras confirmar', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    resetUserTwoFactor.mockReturnValue(of(void 0));
+    const fixture = setup([editor({ twoFactorEnabled: true })]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    click(root, 'Restablecer 2FA');
+    fixture.detectChanges();
+
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    expect(resetUserTwoFactor).toHaveBeenCalledWith(1);
+    expect(root.textContent).toContain(
+      'Verificación en dos pasos restablecida para Redactor Uno',
+    );
+    expect(listUsers).toHaveBeenCalledTimes(2);
+  });
+
+  it('no restablece 2FA si se cancela la confirmación', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const fixture = setup([editor({ twoFactorEnabled: true })]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    click(root, 'Restablecer 2FA');
+    fixture.detectChanges();
+
+    expect(resetUserTwoFactor).not.toHaveBeenCalled();
+  });
+
+  it('muestra el error de la API si no se puede restablecer 2FA', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    resetUserTwoFactor.mockReturnValue(
+      throwError(() => ({
+        error: {
+          detail: 'No se puede restablecer la verificación propia',
+          code: 'USER_SELF_ACTION',
+        },
+      })),
+    );
+    const fixture = setup([editor({ twoFactorEnabled: true })]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    click(root, 'Restablecer 2FA');
+    fixture.detectChanges();
+
+    expect(root.textContent).toContain(
+      'No se puede restablecer la verificación propia',
+    );
   });
 
   it('elimina un redactor tras confirmar y muestra el error si tiene contenido', () => {

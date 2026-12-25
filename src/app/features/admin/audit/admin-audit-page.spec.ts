@@ -172,6 +172,59 @@ describe('AdminAuditPage', () => {
     );
   });
 
+  it('traduce las acciones de verificación en dos pasos', () => {
+    listAudit.mockReturnValue(
+      of(
+        pageOf([
+          entry({
+            id: 1,
+            action: 'two-factor.enable',
+            entityType: 'user',
+            entityId: 1,
+            summary: '2FA activada',
+          }),
+          entry({
+            id: 2,
+            action: 'two-factor.recovery_codes',
+            entityType: 'user',
+            entityId: 1,
+            summary: 'Códigos de recuperación regenerados',
+          }),
+          entry({
+            id: 3,
+            action: 'two-factor.disable',
+            entityType: 'user',
+            entityId: 1,
+            summary: '2FA desactivada',
+          }),
+          entry({
+            id: 4,
+            action: 'user.two-factor.reset',
+            entityType: 'user',
+            entityId: 2,
+            summary: '2FA restablecida',
+          }),
+        ]),
+      ),
+    );
+    const fixture = TestBed.createComponent(AdminAuditPage);
+    fixture.detectChanges();
+    const items = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('ol > li'),
+    ];
+
+    expect(items[0].textContent).toContain('Activar verificación en dos pasos');
+    expect(items[1].textContent).toContain(
+      'Regenerar códigos de recuperación',
+    );
+    expect(items[2].textContent).toContain(
+      'Desactivar verificación en dos pasos',
+    );
+    expect(items[3].textContent).toContain(
+      'Restablecer verificación en dos pasos',
+    );
+  });
+
   it('recarga la página actual al pulsar Actualizar', () => {
     listAudit
       .mockReturnValueOnce(of(pageOf([entry()])))

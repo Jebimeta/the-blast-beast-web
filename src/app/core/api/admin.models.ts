@@ -16,6 +16,7 @@ export interface AdminUser {
   displayName: string;
   role: AdminRole;
   status: AdminUserStatus;
+  twoFactorEnabled: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -90,6 +91,51 @@ export interface AuthResponse {
 export interface LoginRequest {
   email: string;
   password: string;
+}
+
+export interface LoginResponse {
+  twoFactorRequired: boolean;
+  challengeToken?: string;
+  challengeExpiresIn?: number;
+  accessToken?: string;
+  tokenType?: string;
+  expiresIn?: number;
+  user?: AuthUser;
+}
+
+export interface TwoFactorLoginRequest {
+  challengeToken: string;
+  code: string;
+}
+
+export interface TwoFactorStatus {
+  enabled: boolean;
+  pendingSetup: boolean;
+  recoveryCodesRemaining: number;
+}
+
+export interface TwoFactorSetupRequest {
+  password: string;
+}
+
+export interface TwoFactorSetupResponse {
+  secret: string;
+  otpauthUri: string;
+  qrDataUrl: string;
+}
+
+export interface TwoFactorCodeRequest {
+  code: string;
+}
+
+export interface TwoFactorConfirmRequest {
+  password: string;
+  code: string;
+}
+
+export interface TwoFactorRecoveryCodesResponse {
+  recoveryCodes: string[];
+  remaining: number;
 }
 
 export interface ChangePasswordRequest {

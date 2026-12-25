@@ -21,7 +21,8 @@
   <p class="mt-5 rounded-md border border-line bg-surface px-4 py-3 text-xs text-muted">
     Los perfiles de redactor solo pueden crear y editar sus propios borradores y enviarlos a
     revisión. Publicar, despublicar, archivar y eliminar sigue reservado a administración.
-    Las altas se hacen por invitación: la persona invitada elige su propia contraseña.
+    Las altas se hacen por invitación: la persona invitada elige su propia contraseña. Si alguien
+    pierde acceso a su app de autenticación, puedes restablecer su verificación en dos pasos.
   </p>
 
   @if (showCreate()) {
@@ -234,6 +235,15 @@
                   [class]="statusClass(user.status)"
                   >{{ statusLabel(user.status) }}</span
                 >
+                <span
+                  class="rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em]"
+                  [class]="
+                    user.twoFactorEnabled
+                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                      : 'border-line bg-surface-2 text-muted'
+                  "
+                  >{{ user.twoFactorEnabled ? '2FA activo' : 'Sin 2FA' }}</span
+                >
               </div>
 
               <p class="mt-1 break-all text-sm text-muted">{{ user.email }}</p>
@@ -261,6 +271,16 @@
                 >
                   Restablecer contraseña
                 </button>
+                @if (user.twoFactorEnabled && !isSelf(user)) {
+                  <button
+                    type="button"
+                    class="inline-flex min-h-10 items-center justify-center rounded-md border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:border-muted hover:bg-surface-2 disabled:opacity-40"
+                    [disabled]="busyId() !== null"
+                    (click)="resetTwoFactor(user)"
+                  >
+                    Restablecer 2FA
+                  </button>
+                }
                 @if (!isSelf(user)) {
                   <button
                     type="button"
